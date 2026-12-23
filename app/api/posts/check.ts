@@ -18,9 +18,21 @@ function photoSize(address: string) {
     return { width: file.readUInt32BE(16), height: file.readUInt32BE(20) }
   }
   if (file.length < 4 || file.readUInt16BE(0) !== 0xffd8) return null
-  // A JPG is a row of parts, each with its length. The part C0, C1 or C2 holds the size.
-  for (let at = 2; at + 9 <= file.length && file[at] === 0xff; at += 2 + file.readUInt16BE(at + 2))
-    if (file[at + 1] >= 0xc0 && file[at + 1] <= 0xc2) return { width: file.readUInt16BE(at + 7), height: file.readUInt16BE(at + 5) }
+  // A JPG is a row of parts: FF, a type, a length. Types C0 to CF hold the size, except C4, C8 and CC. DA starts the picture.
+  // Anything unusual is refused, because the image library could read another size than we do.
+  let size: { width: number; height: number } | null = null
+  for (let at = 2; at + 9 <= file.length; ) {
+    if (file[at] !== 0xff) return null
+    const part = file[at + 1]
+    if (part === 0xda) return size
+    const length = file.readUInt16BE(at + 2)
+    if (part < 0xc0 || (part >= 0xd0 && part <= 0xd9) || part === 0xff || length < 2) return null
+    if (part <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(part)) {
+      if (size || part > 0xc2) return null
+      size = { width: file.readUInt16BE(at + 7), height: file.readUInt16BE(at + 5) }
+    }
+    at += 2 + length
+  }
   return null
 }
 

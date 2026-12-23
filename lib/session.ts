@@ -10,7 +10,8 @@ import { getSettings } from './settings'
 export type Person = { id: string; email: string; name: string; role: Role; jobTitle: string; phone: string }
 
 export const getPerson = cache(async (): Promise<Person | null> => {
-  const found = await auth().api.getSession({ headers: await headers() })
+  const asked = await headers() // first, so the build does not need a database
+  const found = await auth().api.getSession({ headers: asked })
   if (!found) return null
   const { id, email, name, role, jobTitle, phone } = found.user
   return { id, email, name, role: role === 'admin' ? 'admin' : 'staff', jobTitle, phone }

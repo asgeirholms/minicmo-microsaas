@@ -79,6 +79,7 @@ their licence, and correct the font's name and licence link at the end of `READM
    `/image-test?text=icelandic`. Look at every picture. Is all text easy to read? Does the logo keep its shape, and can
    you see it on each background? If not, change the design in `designs/posts/`.
 4. Look at the sign-in page, the home page, Settings and the signature, on a wide screen and at phone width.
-5. Run `pnpm typecheck` and `pnpm exec vitest run --project unit`.
+5. Run `pnpm typecheck` and `pnpm test:unit`. If a "text fits" test fails, the new font is wider.
+   Make that box bigger or lower `min` in the design, not below 24. Do not change the test.
 
 Show the person the result. Ask before you publish it. The live site changes when the new version is published.

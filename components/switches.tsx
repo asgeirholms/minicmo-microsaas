@@ -25,8 +25,8 @@ export function Switches({ items, save }: { items: Switch[]; save: (id: string, 
     <div>
       {items.map((item) => (
         <label key={item.id} className="flex items-start gap-3.5 border-b border-line py-3.5 last-of-type:border-0">
-          <input type="checkbox" className="check" checked={on[item.id]} disabled={waiting} onChange={(e) => change(item.id, e.target.checked)} />
-          <span><strong>{item.label}</strong><br /><span className="text-muted">{item.about}</span></span>
+          <input type="checkbox" className="check" checked={on[item.id]} aria-disabled={waiting || undefined} onChange={(e) => !waiting && change(item.id, e.target.checked)} />
+          <span className="min-w-0 break-words"><strong>{item.label}</strong><br /><span className="text-muted">{item.about}</span></span>
         </label>
       ))}
       <p role="status" className="min-h-6 text-[0.9375rem] text-muted">{message}</p>

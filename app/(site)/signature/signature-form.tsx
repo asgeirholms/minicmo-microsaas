@@ -1,9 +1,13 @@
 'use client'
 import { useActionState, useRef, useState } from 'react'
+import { WaitButton } from '@/components/wait-button'
 import { signatureDesigns } from '@/designs/signatures'
 import type { Brand } from '@/lib/design'
+import { keepForm, notSaved } from '@/lib/keep-form'
 import { signatureText, type SignaturePerson } from '@/lib/signature'
 import { saveDetails } from './actions'
+
+const save = keepForm(saveDetails, () => ({ ok: false, message: notSaved }))
 
 async function copy(html: string, text: string) {
   if (window.ClipboardItem && navigator.clipboard?.write) {
@@ -59,7 +63,7 @@ export function SignatureForm({ saved, brand, logoUrl, onThisComputer }: { saved
   const [person, setPerson] = useState(saved)
   const [designId, setDesignId] = useState(signatureDesigns[0].id)
   const [copied, setCopied] = useState<boolean | null>(null)
-  const [state, act, waiting] = useActionState(saveDetails, { ok: true, message: '' })
+  const [state, act, waiting] = useActionState(save, { ok: true, message: '' })
   const [edited, setEdited] = useState(false)
   const design = signatureDesigns.find((d) => d.id === designId)!
   const html = design.html({ person, brand, logoUrl })
@@ -110,7 +114,7 @@ export function SignatureForm({ saved, brand, logoUrl, onThisComputer }: { saved
           <label className="field">Email<input type="email" readOnly value={person.email} aria-describedby="email-about" className="input bg-panel" /></label>
           <p id="email-about" className="text-[0.9375rem] text-muted">You sign in with this email, so you cannot change it here.</p>
         </div>
-        <button className="btn-quiet min-h-12 self-start" disabled={waiting}>Save my details</button>
+        <WaitButton className="btn-quiet min-h-12 self-start" waiting={waiting}>Save my details</WaitButton>
         <p role="status" className="font-semibold text-strong empty:hidden">{waiting ? 'Saving' : !edited && state.ok ? state.message : ''}</p>
         {!waiting && !state.ok && <p role="alert" className="font-semibold text-danger">{state.message}</p>}
       </form>

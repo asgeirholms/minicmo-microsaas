@@ -7,15 +7,16 @@ import { siteUrl } from '@/lib/env'
 import { requireAdmin } from '@/lib/session'
 import { saveSettings } from '@/lib/settings'
 
-export type InviteState = { email: string; message: string; ok: boolean }
+export type InviteState = { email: string; role: string; message: string; ok: boolean }
 
 export async function invitePerson(_: InviteState, form: FormData): Promise<InviteState> {
   await requireAdmin()
   const typed = String(form.get('email') ?? '').slice(0, 255)
   const email = emailSchema.safeParse(typed)
   const role = roleSchema.safeParse(form.get('role'))
-  if (!email.success || !role.success) return { email: typed, ok: false, message: 'Enter an email address, such as name@company.com.' }
-  if (!(await invite(email.data, role.data))) return { email: typed, ok: false, message: `${email.data} already has access.` }
+  const same = { email: typed, role: role.data ?? 'staff' } // keeps what was filled in
+  if (!email.success || !role.success) return { ...same, ok: false, message: 'Enter an email address, such as name@company.com.' }
+  if (!(await invite(email.data, role.data))) return { ...same, ok: false, message: `${email.data} already has access.` }
   revalidatePath('/staff')
   const brand = await getBrand()
   try {
@@ -29,9 +30,9 @@ export async function invitePerson(_: InviteState, form: FormData): Promise<Invi
     )
   } catch (error) {
     console.error('Could not send an invite:', error)
-    return { email: '', ok: false, message: `${email.data} now has access, but the email could not be sent. Send them the address of this site yourself.` }
+    return { email: '', role: 'staff', ok: false, message: `${email.data} now has access, but the email could not be sent. Send them the address of this site yourself.` }
   }
-  return { email: '', ok: true, message: `Invite sent to ${email.data}.` }
+  return { email: '', role: 'staff', ok: true, message: `Invite sent to ${email.data}.` }
 }
 
 export async function remove(id: string): Promise<string | null> {

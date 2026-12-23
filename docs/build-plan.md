@@ -1,6 +1,8 @@
 # MINICMO Toolbox: build plan
 
-Status: draft for the founder's OK. No code yet. Written 2026-12-23.
+Status on 2026-12-23: all six steps are built and tested on the founder's computer. Nothing is online yet.
+What is left needs accounts, real devices or the founder. See "What is left" below.
+
 Read [concept.md](concept.md) for the vision and rules. See it as a picture: "The build plan" in the top row
 of the [mockup](https://claude.ai/artifact/AyxfaPREQGvpDCyxiujF7G).
 
@@ -16,6 +18,25 @@ Each step ends with something the founder can open and try. Do not start a step 
 | 4 | Email signature | It looks right in Gmail and Outlook |
 | 5 | AI tools: Post text, Product photos | Both work, and the monthly limit stops them |
 | 6 | Starter and launch | A new person goes from an empty copy to a live site |
+
+## What is left
+
+| Step | Still to do | Who |
+|---|---|---|
+| 2 | Sign in from a real email, sent with Resend | Founder's accounts |
+| 3 | Make a post on a real phone, and in Safari | Founder's devices |
+| 4 | Paste the signature into Gmail, Outlook on the web and the Outlook desktop app | Founder's email |
+| 5 | One real post text and one real product photo, with a real Gemini key | Founder's key |
+| 6 | One real launch for each of the three host and database choices, and a setup in a second AI code builder | Founder's accounts |
+
+The package check (`pnpm audit`) lists one moderate problem, in `esbuild`'s development server. It comes in through
+Better Auth's `drizzle-kit`, and the site does not run that server.
+
+Also open: whether `docs/` is public, a read of the name and logo note in `NAME.md`, and publishing the template.
+
+**Tested so far:** automated tests on Postgres, MySQL and MariaDB. A browser test in Chromium of the finished build,
+once on Postgres and once on MySQL, with a pretend email service and a pretend Gemini. A build in a clean copy without
+a database.
 
 ## Technology: same as MINICMO, but smaller
 
@@ -35,9 +56,9 @@ This means the same tools, not copied code. Use the current stable versions when
 | Sign-in | Better Auth with email links | **No.** MINICMO uses a beta version of Auth.js |
 
 Left out to keep setup simple: Paddle billing, Inngest, Upstash, file storage, Sentry and translations.
-Rate limits use the Postgres database.
+Rate limits use the site's own database.
 
-One more default to confirm: a monthly AI limit for the whole company, so costs cannot surprise anyone.
+A monthly AI limit covers the whole company, so costs cannot surprise anyone. It starts at 200 and admins can change it.
 
 Keep email and AI each behind one small file, so someone can swap the service.
 
@@ -186,6 +207,9 @@ The AI model names live in settings, never in the design of a page. The image mo
 listed replacement was `gemini-3.1-flash-image-preview`. MINICMO's code also names `gemini-3.1-flash-image`.
 Check Google's current list when this step starts.
 
+**Checked on 23 December 2026:** the defaults are now `gemini-3.8-flash` for text and `gemini-nano-banana-3` for pictures.
+The picture model has no free tier.
+
 **Done when:** tests prove that the limit stops calls and that the key never reaches the browser.
 **The founder checks:** write one post and change the scene of one real product photo.
 
@@ -210,6 +234,7 @@ All three host and database choices are tested with one real launch each.
 - Keep `Old Aistudio tools/` out of the repository from the first commit. It holds client brand instructions.
 - Build new code. Copy nothing from the old tools, MINICMO, b2b-boilerplate or ViltuToolbox.
 - Decide whether `docs/` is public. It names clients and private projects.
+- Publish from a fresh history if `docs/` stays private. Deleted files stay readable in the old history.
 - Keep the repository private until step 6.
 
 ## Not in version 1
@@ -219,10 +244,11 @@ posts, email marketing, video, and industry examples.
 
 ## Questions for the founder
 
-1. Is the technology above OK, including Better Auth for sign-in?
-2. Should each company have its own product photo scenes, made in code like the designs? The plan suggests yes.
-   If no, step 5 uses the four fixed scenes in the mockup.
-3. What should the monthly AI limit start at? It is needed by step 5.
+The build used the suggested answer for each. Say so if one should change.
+
+1. Is Better Auth OK for sign-in? Used: yes.
+2. Should each company have its own product photo scenes, made in code like the designs? Used: yes.
+3. What should the monthly AI limit start at? Used: 200 results.
 
 ## Sources checked on 2026-12-23
 

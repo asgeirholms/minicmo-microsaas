@@ -1,6 +1,6 @@
 # MINICMO Toolbox: concept
 
-Status: build plan drafted in [build-plan.md](build-plan.md), no code yet. Last updated 2026-12-23.
+Status: version 1 is built and tested on the founder's computer, not online yet. See the results in [build-plan.md](build-plan.md). Last updated 2026-12-23.
 
 ## Vision (founder, voice call, 2026-12-23)
 

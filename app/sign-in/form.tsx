@@ -1,5 +1,6 @@
 'use client'
 import { useActionState, useState } from 'react'
+import { WaitButton } from '@/components/wait-button'
 import { requestLink, type SignInState } from './actions'
 
 const start: SignInState = { step: 'ask', email: '' }
@@ -25,7 +26,7 @@ export function SignInForm({ brandName, inbox }: { brandName: string; inbox: boo
         <input name="email" type="email" autoComplete="email" required defaultValue={state.email} aria-invalid={!!state.error} aria-describedby="email-error" className="input" />
       </label>
       <p id="email-error" role="alert" className="font-semibold text-danger empty:hidden">{state.error}</p>
-      <button className="btn" disabled={waiting}>{waiting ? 'Sending' : 'Email me a sign-in link'}</button>
+      <WaitButton className="btn" waiting={waiting}>{waiting ? 'Sending' : 'Email me a sign-in link'}</WaitButton>
     </form>
   )
 }

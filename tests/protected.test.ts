@@ -12,6 +12,7 @@ for (const file of files.filter((f) => !open.includes(f)))
     const code = readFileSync(file, 'utf8')
     const parts = code.split(/export (?:default )?(?:async )?(?:function|const) /).slice(1).filter((p) => !/^(metadata|dynamic|maxDuration|runtime|generateMetadata)\b/.test(p))
     expect(parts.length).toBeGreaterThan(0)
+    for (const part of parts) if (part.includes('requireToolApi(')) expect(part).toContain('if (refused) return refused')
     for (const part of parts) expect(part, part.split('\n')[0]).toMatch(/await require(Person|Admin|Tool|ToolApi)\(/)
   })
 

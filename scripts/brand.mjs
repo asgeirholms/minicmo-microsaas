@@ -127,8 +127,9 @@ export function makeBrand(root) {
   // A letter that only some weights have would be drawn in another font, so the toolbox treats it as missing.
   for (const known of Object.values(metrics)) for (const code of Object.keys(known)) if (Object.values(metrics).some((other) => !(code in other))) delete known[code]
 
-  const missing = (text) => [...new Set(text)].filter((letter) => !(letter.codePointAt(0) in metrics[400]))
+  const missing = (text) => [...new Set(text.normalize('NFC'))].filter((letter) => !(letter.codePointAt(0) in metrics[400]))
   if (missing(english).length) errors.push(`fontFiles: the font has no ${missing(english).join(' ')}. Add the file with the basic letters, often named "latin".`)
+  else if (missing(brand.name).length) errors.push(`name: the font has no ${missing(brand.name).join(' ')}, so it cannot write the company name. Add a font file that has it, or change the name.`)
   for (const [name, text] of Object.entries(letters)) if (missing(text).length) warnings.push(`The font has no ${missing(text).join(' ')} (${name}). They will show in another font. Add a font file that has them, often named "latin-ext".`)
   return { brand, errors, warnings, files: { 'brand/font-metrics.json': JSON.stringify(metrics), 'app/brand.css': `${css.join('\n')}\n` } }
 }

@@ -89,7 +89,7 @@ The export understands only a small part of CSS. What it does not know, it ignor
 
 ## 4. Test it
 
-Run `pnpm test`. It finds the new design by itself, and checks every size with short, longest, Icelandic, very wide and empty text.
+Run `pnpm test:unit`. It finds the new design by itself, and checks every size with short, longest, Icelandic, very wide and empty text.
 If text does not fit, make its box bigger, or lower `min` or `maxLength`. Do not change the test.
 
 ## 5. Look at it

@@ -1,6 +1,8 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { SignInLink, signedOut } from '@/components/signed-out'
+import { WaitButton } from '@/components/wait-button'
 import { MAX_NEWS, places, type Place } from './places'
 
 export function PostTextForm({ left, problem }: { left: string; problem: string | null }) {
@@ -23,9 +25,10 @@ export function PostTextForm({ left, problem }: { left: string; problem: string 
     try {
       const response = await fetch('/api/post-text', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ news, places: chosen }) })
       const answer = await response.json().catch(() => ({}))
-      if (response.ok) setTexts((now) => ({ ...now, ...answer.texts }))
+      if (response.status === 401) setError(signedOut)
+      else if (response.ok) setTexts((now) => ({ ...now, ...answer.texts }))
       else setError(answer.error ?? 'Something went wrong. Try again.')
-      router.refresh() // shows how many are left now
+      if (response.status !== 401) router.refresh() // shows how many are left now
     } catch {
       setError('No connection. Check your internet and try again.')
     }
@@ -62,8 +65,8 @@ export function PostTextForm({ left, problem }: { left: string; problem: string 
           })}
         </fieldset>
         {problem && <p className="panel p-4 font-semibold">{problem}</p>}
-        <button className="btn" disabled={waiting || Boolean(problem)}>{waiting ? 'Writing' : 'Write the text'}</button>
-        <p role="alert" className="font-semibold text-danger empty:hidden">{error}</p>
+        <WaitButton className="btn" waiting={waiting} disabled={Boolean(problem)}>{waiting ? 'Writing' : 'Write the text'}</WaitButton>
+        <p role="alert" className="font-semibold text-danger empty:hidden">{error}{error === signedOut && <> <SignInLink /></>}</p>
         <p className="text-[0.9375rem] text-muted">{left}</p>
       </form>
       <div className="panel flex min-w-0 flex-[2_1_480px] flex-col gap-5 max-sm:p-4">

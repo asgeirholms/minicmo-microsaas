@@ -6,8 +6,10 @@ import { mkdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { chromium } from 'playwright'
 import sharp from 'sharp'
+import { fileName } from '../../app/(site)/social-post/file-name.ts'
 import { mysqlOptions } from '../../lib/db/mysql-options.mjs'
 
+const brand = JSON.parse(readFileSync('brand/brand.json', 'utf8'))
 const NAME = 'toolbox_browser'
 const databases = [
   { name: 'postgres', url: `postgres://postgres:local@127.0.0.1:5544/${NAME}`, port: 3211, mail: 3221 },
@@ -132,7 +134,24 @@ async function test({ name, url, port, mail }, browser) {
     await other.getByRole('heading', { name: 'This link no longer works' }).waitFor()
     step('the admin signs in, and the used link is refused')
 
+    // Before the page's scripts are ready, or without them, the sign-in forms still work.
+    const plain = await (await browser.newContext({ javaScriptEnabled: false })).newPage()
+    await plain.goto(`${site}/sign-in`)
+    await plain.getByLabel('Work email').fill('anna@brekkacoffee.example')
+    await plain.getByRole('button', { name: 'Email me a sign-in link' }).click()
+    await plain.getByRole('heading', { name: 'Check your email' }).waitFor()
+    await plain.goto((await newEmail('anna@brekkacoffee.example', 2)).text.match(/http:\S+/)[0])
+    await plain.getByRole('button', { name: 'Sign in' }).click()
+    await plain.getByRole('heading', { name: 'What do you want to make?' }).waitFor()
+    step('signing in works without scripts')
+
     await annaPage.getByRole('link', { name: 'Staff', exact: true }).click()
+    await annaPage.getByLabel('Role').selectOption('admin')
+    await annaPage.getByLabel('Invite by email').fill('not-an-email')
+    await annaPage.getByRole('button', { name: 'Send invite' }).click()
+    await annaPage.getByText('Enter an email address').waitFor()
+    assert.equal(await annaPage.getByLabel('Role').inputValue(), 'admin', 'the role stays after a mistake')
+    await annaPage.getByLabel('Role').selectOption('staff')
     await annaPage.getByLabel('Invite by email').fill('erik@other.example')
     await annaPage.getByRole('button', { name: 'Send invite' }).click()
     await annaPage.getByText('Invite sent to erik@other.example.').waitFor()
@@ -156,7 +175,7 @@ async function test({ name, url, port, mail }, browser) {
       const waiting = erikPage.waitForEvent('download')
       await erikPage.getByRole('button', { name: 'Download PNG' }).click()
       const file = await waiting
-      assert.equal(file.suggestedFilename(), `brekka-coffee-headline-${size.toLowerCase()}.png`)
+      assert.equal(file.suggestedFilename(), fileName(brand.name, 'headline', size.toLowerCase()))
       const to = `output/browser/${name}-post-${size.toLowerCase()}.png`
       await file.saveAs(to)
       const meta = await sharp(to).metadata()
@@ -200,6 +219,18 @@ async function test({ name, url, port, mail }, browser) {
     const over = await erikPage.evaluate(async () => (await fetch('/api/post-text', { method: 'POST', body: JSON.stringify({ news: 'More', places: ['Facebook'] }) })).json())
     assert.equal(over.code, 'limit')
     assert.equal(aiCalls, 2)
+    // Signed out halfway: the work stays on the page.
+    await annaPage.getByLabel(/Most AI results/).fill('50')
+    await annaPage.getByRole('button', { name: 'Save' }).click()
+    await annaPage.getByText('2 of 50 used').waitFor()
+    const maja = await open()
+    await signIn(maja, 'anna@brekkacoffee.example')
+    await maja.goto(`${site}/post-text`)
+    await maja.getByLabel('What is the news?').fill('Keep me')
+    await maja.context().clearCookies()
+    await maja.getByRole('button', { name: 'Write the text' }).click()
+    await maja.getByText('You are signed out.').waitFor()
+    assert.equal(await maja.getByLabel('What is the news?').inputValue(), 'Keep me')
     step('AI tools work, and the monthly limit stops the third call')
 
     await annaPage.getByRole('link', { name: 'Settings' }).click()
@@ -217,7 +248,8 @@ async function test({ name, url, port, mail }, browser) {
     await annaPage.screenshot({ path: `output/browser/${name}-staff.png`, fullPage: true })
     await annaPage.getByRole('button', { name: 'Remove Erik <b>Lund</b>' }).click()
     await annaPage.getByRole('button', { name: 'Yes, remove Erik <b>Lund</b>' }).click()
-    await annaPage.getByRole('row', { name: /erik@other/ }).waitFor({ state: 'detached' })
+    await annaPage.getByText('was removed.').waitFor()
+    assert.equal(await annaPage.getByRole('row', { name: /erik@other/ }).count(), 0)
     await erikPage.goto(site)
     await erikPage.waitForURL('**/sign-in')
     step('a removed person is out at once')

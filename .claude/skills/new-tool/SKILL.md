@@ -14,11 +14,19 @@ If the request is only a new look for a social post, use the `new-design` skill 
    `app/(site)/settings/page.tsx`. The type check names these two places if you forget.
 4. Make `app/(site)/<id>/page.tsx`. The first line of the page is `await requireTool('<id>')`.
 5. If the browser must call the server, use a server action that starts with `await requireTool('<id>')`, or a route in
-   `app/api/<id>/route.ts` that starts with `requireToolApi(request, '<id>')`. Check all input with zod.
+   `app/api/<id>/route.ts`. A route starts with these two lines, and the second one matters just as much:
+
+   ```ts
+   const { person, refused } = await requireToolApi(request, '<id>')
+   if (refused) return refused
+   ```
+
+   Check all input with zod.
 6. Use the ready styles in `app/globals.css` (`btn`, `field`, `input`, `panel`) and the brand colours, never fixed ones.
-7. If it uses AI, set `ai: true`, add the call to `lib/ai.ts` and run it through `withAiLimit`. Say on the page that
-   people must check the result.
+7. If it uses AI, set `ai: true` and do it like `app/api/post-text/route.ts`: check the input with `readInput`, then return
+   `answerWithAi(person, '<id>', ...)`. That handles the key, the limits and the errors. Say on the page that people must
+   check the result.
 8. If it makes images, draw them on the server with `renderPost`, as Social post does.
 
-Finish with `pnpm typecheck`, `pnpm test` and `pnpm build`. Then sign in as staff, use the tool with short and very long
+Finish with `pnpm typecheck`, `pnpm test` (without Docker: `pnpm test:unit`) and `pnpm build`. Then sign in as staff, use the tool with short and very long
 input, and look at it at phone width.

@@ -4,7 +4,7 @@ import { accessFor, invite, listPeople, removePerson } from '@/lib/access'
 import { auth } from '@/lib/auth'
 import { db, t } from '@/lib/db'
 import { devInbox } from '@/lib/email'
-import { saveSettings } from '@/lib/settings'
+import { getSettings, saveSettings, saveTool } from '@/lib/settings'
 import { sendSignInLink, useSignInLink } from '@/lib/sign-in'
 
 const headers = new Headers()
@@ -75,6 +75,11 @@ it('ends sessions, old links and domain access of a removed person at once', asy
   expect(await jonas.session()).toBeNull()
   expect(await useSignInLink(unused!, headers)).toBe(false)
   expect(await link('jonas@brekkacoffee.example')).toBeNull()
+  expect(await link('jonas+1@brekkacoffee.example')).toBeNull()
+  await invite('maja+work@brekkacoffee.example', 'staff')
+  const maja = (await listPeople()).find((person) => person.email === 'maja+work@brekkacoffee.example')!
+  expect(await removePerson(anna.id, maja.id)).toBe('removed')
+  expect(await link('maja@brekkacoffee.example')).toBeNull()
   await invite('jonas@brekkacoffee.example', 'staff')
   expect(await (await signIn('jonas@brekkacoffee.example')).session()).not.toBeNull()
 })
@@ -121,7 +126,22 @@ it('refuses an expired link and a made-up one', async () => {
 
 it('stops sending after five links to one address', async () => {
   for (let i = 0; i < 5; i++) expect(await link(admin)).not.toBeNull()
-  expect(await link(admin)).toBeNull()
+  for (let i = 0; i < 4; i++) expect(await link(admin)).toBeNull()
+  expect(await db().select().from(t.attempt)).toHaveLength(5) // refused tries do not make the wait longer
+})
+
+it('adds a person once when two admins invite them at the same moment', async () => {
+  const results = await Promise.all([invite('maja@other.example', 'staff'), invite('maja@other.example', 'staff')])
+  expect(results.sort()).toEqual([false, true])
+})
+
+it('keeps both changes when two admins turn off different tools at the same moment', async () => {
+  for (let round = 0; round < 5; round++) {
+    await Promise.all([saveTool('post-text', false), saveTool('product-photo', false)])
+    expect((await getSettings()).toolsOff.sort()).toEqual(['post-text', 'product-photo'])
+    await Promise.all([saveTool('post-text', true), saveTool('product-photo', true)])
+    expect((await getSettings()).toolsOff).toEqual([])
+  }
 })
 
 it('does not mix up look-alike letters in an email', async () => {

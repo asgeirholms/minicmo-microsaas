@@ -1,5 +1,6 @@
 'use client'
 import { useActionState } from 'react'
+import { WaitButton } from '@/components/wait-button'
 import { confirmLink } from '../actions'
 
 export function ConfirmForm({ brandName, token }: { brandName: string; token: string }) {
@@ -17,7 +18,7 @@ export function ConfirmForm({ brandName, token }: { brandName: string; token: st
       <h1>Welcome to the {brandName} toolbox</h1>
       <p className="lead">Press the button to finish signing in on this device.</p>
       <input type="hidden" name="token" value={token} />
-      <button className="btn" disabled={waiting}>{waiting ? 'Signing in' : 'Sign in'}</button>
+      <WaitButton className="btn" waiting={waiting}>{waiting ? 'Signing in' : 'Sign in'}</WaitButton>
     </form>
   )
 }

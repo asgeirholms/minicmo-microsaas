@@ -71,6 +71,14 @@ describe('making a post', () => {
 
 describe('refusing a post', () => {
   const pngStart = `data:image/png;base64,${Buffer.from('not a png at all, but long enough').toString('base64')}`
+  // The same photo with its real size hidden behind a false one of 10 x 10.
+  const photo = Buffer.from(jpeg.split(',')[1], 'base64')
+  const falseSize = Buffer.from([0xff, 0xc0, 0, 17, 8, 0, 10, 0, 10, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1])
+  const hidden = (...start: Buffer[]) => ({
+    ...withPlace({ naturalWidth: 10, naturalHeight: 10 }),
+    values: { ...headline.values, photo: `data:image/jpeg;base64,${Buffer.concat([photo.subarray(0, 2), ...start, photo.subarray(2)]).toString('base64')}` },
+  })
+  const hiddenSizes = { 'a photo with two sizes': hidden(falseSize), 'a photo with a filler byte': hidden(Buffer.from([0xff]), falseSize) }
   const bad: Record<string, unknown> = {
     'an unknown design': { ...headline, design: 'nope' },
     'a name every object has': { ...headline, design: 'constructor' },
@@ -88,6 +96,7 @@ describe('refusing a post', () => {
     'a photo with something after it': withValues({ photo: `${jpeg}"/><image href="http://example.com"/>` }),
     'a wrong photo size': withPlace({ naturalWidth: 1599 }),
     'a photo outside the box': withPlace({ x: 1.1 }),
+    ...hiddenSizes,
     'too much zoom': withPlace({ zoom: 50 }),
     'no photo position': { ...headline, places: {} },
     'a list': [],

@@ -1,6 +1,8 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { SignInLink, signedOut } from '@/components/signed-out'
+import { WaitButton } from '@/components/wait-button'
 import { shrinkPhoto } from '@/lib/photo-client'
 import { moods, shapes, type Scene } from '@/lib/scene'
 import { Result, type Photos } from './result'
@@ -31,6 +33,8 @@ export function ProductPhotoForm({ left, problem, scenes }: Props) {
       }).catch(() => {
         throw new Error('No connection. Check your internet and try again.')
       })
+      if (response.status === 401) throw new Error(signedOut)
+      router.refresh() // shows how many are left now
       if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error ?? 'Something went wrong. Try again.')
       const after = await createImageBitmap(await response.blob()).catch(() => {
         throw new Error('The new photo could not be opened. Try again.')
@@ -39,7 +43,6 @@ export function ProductPhotoForm({ left, problem, scenes }: Props) {
     } catch (e) {
       setError((e as Error).message)
     }
-    router.refresh() // shows how many are left now
     setWaiting(false)
   }
 
@@ -65,8 +68,8 @@ export function ProductPhotoForm({ left, problem, scenes }: Props) {
         </div>
         <label className="flex min-h-11 items-center gap-3"><input type="checkbox" className="check mt-0" checked={mark} onChange={(e) => setMark(e.target.checked)} />Mark the photo as made with AI</label>
         {problem && <p className="panel p-4 font-semibold">{problem}</p>}
-        <button className="btn" disabled={waiting || Boolean(problem)}>{waiting ? 'Creating' : 'Create the photo'}</button>
-        <p role="alert" className="font-semibold text-danger empty:hidden">{error}</p>
+        <WaitButton className="btn" waiting={waiting} disabled={Boolean(problem)}>{waiting ? 'Creating' : 'Create the photo'}</WaitButton>
+        <p role="alert" className="font-semibold text-danger empty:hidden">{error}{error === signedOut && <> <SignInLink /></>}</p>
         <p className="text-[0.9375rem] text-muted">{left}</p>
       </form>
       <div className="panel flex min-w-0 flex-[2_1_480px] flex-col gap-5 max-sm:p-4">

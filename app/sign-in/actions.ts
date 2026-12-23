@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { emailSchema } from '@/lib/access'
 import { auth } from '@/lib/auth'
+import { clientAddress } from '@/lib/env'
 import { withinLimit } from '@/lib/rate-limit'
 import { sendSignInLink, useSignInLink } from '@/lib/sign-in'
 
@@ -13,8 +14,7 @@ export async function requestLink(_: SignInState, form: FormData): Promise<SignI
   const typed = String(form.get('email') ?? '')
   const email = emailSchema.safeParse(typed)
   if (!email.success) return { step: 'ask', email: typed.slice(0, 255), error: 'Enter an email address, such as name@company.com.' }
-  const h = await headers()
-  const address = h.get('x-real-ip') ?? h.get('x-forwarded-for')?.split(',').at(-1)?.trim() ?? 'unknown'
+  const address = clientAddress(await headers())
   // Runs after the answer is sent. So neither the words nor the waiting time shows who has access.
   after(async () => {
     try {

@@ -80,9 +80,9 @@ Google Gemini with your own key.
 
 ```bash
 pnpm typecheck
-pnpm test           # needs pnpm db:start
+pnpm test           # needs pnpm db:start. Without Docker: pnpm test:unit
 pnpm build
-pnpm test:browser   # needs the build
+pnpm test:browser   # needs pnpm db:start, the build, and once: pnpm exec playwright install chromium
 ```
 
 ## Licence

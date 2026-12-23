@@ -1,10 +1,12 @@
 'use client'
 import { useId, useState, type ReactNode } from 'react'
+import { WaitButton } from '@/components/wait-button'
 import { postDesigns } from '@/designs/posts'
 import { checkLetters, type Brand, type Field, type PhotoPlace, type PostDesign } from '@/lib/design'
 import { shrinkPhoto } from '@/lib/photo-client'
 import { sampleValues } from '@/lib/samples'
 import { sizes, type SizeId } from '@/lib/sizes'
+import { SignInLink, signedOut } from '@/components/signed-out'
 import { fileName } from './file-name'
 import { Preview, Thumbnail } from './preview'
 
@@ -117,11 +119,11 @@ export function Editor({ brand }: { brand: Brand }) {
       </div>
 
       <div className="flex min-w-0 flex-col items-start gap-3">
-        <button type="button" className="btn max-sm:w-full" disabled={waiting} onClick={download}>Download PNG</button>
+        <WaitButton type="button" className="btn max-sm:w-full" waiting={waiting} onClick={download}>Download PNG</WaitButton>
         <p role="status" className="text-muted empty:hidden">{waiting ? 'Making your picture' : message?.ok && message.text}</p>
         {message && !message.ok && (
           <p role="alert" className="font-semibold text-danger">
-            {message.text} {message.signIn && <a href="/sign-in" target="_blank">Open the sign-in page in a new tab</a>}
+            {message.text} {message.signIn && <SignInLink />}
           </p>
         )}
       </div>
@@ -131,7 +133,7 @@ export function Editor({ brand }: { brand: Brand }) {
 
 async function makePicture(post: object, name: string): Promise<Message> {
   const answer = await fetch('/api/posts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(post) })
-  if (answer.status === 401) return { ok: false, signIn: true, text: 'You are signed out. Sign in again, then come back here and download. Your work is still on this page.' }
+  if (answer.status === 401) return { ok: false, signIn: true, text: signedOut }
   if (answer.status === 413) return { ok: false, text: 'The photo is too large to send. Choose a smaller one.' }
   if (!answer.ok) {
     const { error } = await answer.json().catch(() => ({ error: 'Something went wrong. Try again in a moment.' }))

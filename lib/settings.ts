@@ -17,8 +17,17 @@ export async function getSettings(): Promise<Settings> {
   return { ...row, toolsOff: (JSON.parse(row.toolsOff) as unknown[]).filter(isToolId) }
 }
 
-export async function saveSettings(change: Partial<Settings>) {
+export async function saveSettings(change: Partial<Omit<Settings, 'toolsOff'>>) {
   await getSettings()
-  const { toolsOff, ...rest } = change
-  await db().update(t.settings).set({ ...rest, ...(toolsOff && { toolsOff: JSON.stringify(toolsOff) }) }).where(eq(t.settings.id, 1))
+  await db().update(t.settings).set(change).where(eq(t.settings.id, 1))
+}
+
+/** Locks the row first, so two admins who change different tools at the same moment do not undo each other. */
+export async function saveTool(id: ToolId, on: boolean) {
+  await getSettings()
+  await db().transaction(async (tx) => {
+    const [row] = await tx.select({ toolsOff: t.settings.toolsOff }).from(t.settings).where(eq(t.settings.id, 1)).for('update')
+    const others = (JSON.parse(row.toolsOff) as unknown[]).filter((tool) => isToolId(tool) && tool !== id)
+    await tx.update(t.settings).set({ toolsOff: JSON.stringify(on ? others : [...others, id]) }).where(eq(t.settings.id, 1))
+  })
 }

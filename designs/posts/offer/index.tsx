@@ -32,7 +32,7 @@ export const design: PostDesign = {
         <FitText text={values.product} color={ink} width={inner} height={wide ? 100 : 180} max={wide ? 64 : 84} min={40} weight={700} />
         <FitText text={values.price} color={ink} width={inner} height={wide ? 270 : 480} max={wide ? 250 : 420} min={90} weight={700} lineHeight={1} letterSpacing={-0.03} oneLine />
         <div style={{ display: 'flex', flexDirection: wide ? 'row' : 'column', justifyContent: 'space-between', width: inner }}>
-          <FitText text={values.until} color={ink} width={wide ? 700 : inner} height={76} max={46} min={30} weight={600} />
+          <FitText text={values.until} color={ink} width={wide ? 700 : inner} height={76} max={46} min={26} weight={600} />
           {!wide && <div style={{ display: 'flex', height: 28 }} />}
           <BrandMark brand={brand} color={ink} width={wide ? inner - 700 : inner} />
         </div>

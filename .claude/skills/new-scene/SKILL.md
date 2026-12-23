@@ -9,6 +9,7 @@ A scene is one folder: `scenes/<id>/index.ts`. Staff pick it in Product photos. 
 
 1. Ask where the product should stand and what is behind it, if the person has not said so.
 2. Copy `scenes/kitchen` to `scenes/<id>`. Use small letters, numbers and dashes. Set `id` to the folder name.
+   Set `order` higher than in the other scenes. The lowest one comes first and is chosen when staff do not pick.
 3. Write `name` and `about` in short, plain words. Staff read these.
 4. Write `prompt` in two or three sentences: what the product stands on, then what is behind it.
    - Leave out light and colours. The mood picker adds those.

@@ -153,12 +153,15 @@ The app and the database are on the same server, so the app uses `127.0.0.1`. Do
    4. Close the tunnel with Ctrl+C.
 
    If the plan has no SSH, or the tunnel is refused, use Neon. Do not open the database to every address.
-5. Restart the app.
+5. Deploy again, so the app starts with the database.
 
 ### Another host
 
-It must run Node.js 22 or newer all the time. Set the values from `.env.live` as environment settings, make the tables,
-then run `pnpm install`, `pnpm build` and `pnpm start`. The site needs https.
+It must run Node.js 22.18 or newer all the time. Set the values from `.env.live` as environment settings,
+make the tables, then run `pnpm install`, `pnpm build` and `pnpm start`. The site needs https.
+
+If the host's proxy puts the visitor's address in a header of its own, such as `cf-connecting-ip`, set `CLIENT_IP_HEADER` to
+that name. Leave it empty for `x-forwarded-for`. The site uses it to stop people who ask for too many sign-in links.
 
 ## Part 5: The first sign-in
 

@@ -5,11 +5,12 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/lists.mjs && next dev",
+    "dev": "node scripts/lists.mjs && next dev -H localhost",
     "build": "node scripts/lists.mjs && next build",
     "start": "next start",
     "typecheck": "node scripts/lists.mjs && tsc --noEmit",
     "test": "node scripts/lists.mjs && vitest run",
+    "test:unit": "node scripts/lists.mjs && vitest run --project unit",
     "brand": "node scripts/brand.mjs",
     "test:browser": "node tests/browser/site.mjs",
     "test:images": "node scripts/image-test.mjs",

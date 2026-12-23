@@ -69,6 +69,10 @@ describe('mistakes in the brand folder get a clear answer', () => {
     expect(errors()).toContain('brand/fonts/none.woff is missing')
     expect(errors()).toContain('brand/logo.png is missing')
   })
+  it('a name the font cannot write', () => {
+    change({ name: 'Brekka ☕' })
+    expect(errors()).toContain('name: the font has no ☕')
+  })
   it('no font files', () => {
     change({ fontFiles: {} })
     expect(errors()).toContain('at least one weight')
