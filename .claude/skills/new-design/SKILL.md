@@ -24,6 +24,7 @@ Read `brand/brand.json` for the colours and `lib/design.tsx` for the parts you c
 The folder name is the id: small letters, numbers and dashes. This is a complete design:
 
 ```tsx
+import { readableOn } from '@/lib/colors'
 import { BrandMark, FitText, Photo, type PostDesign } from '@/lib/design'
 
 export const design: PostDesign = {
@@ -41,16 +42,17 @@ export const design: PostDesign = {
     const pad = 64
     const photoWidth = wide ? 480 : width
     const photoHeight = wide ? height : height - (size === 'story' ? 860 : 560)
+    const ink = readableOn(brand.colors.soft, [brand.colors.ink, brand.colors.paper])
     const inner = (wide ? width - photoWidth : width) - pad * 2
     return (
       <div style={{ display: 'flex', flexDirection: wide ? 'row' : 'column', width, height, background: brand.colors.soft, fontFamily: brand.font }}>
         <Photo id="photo" values={values} places={places} width={photoWidth} height={photoHeight} />
         <div style={{ display: 'flex', flexDirection: 'column', padding: pad }}>
-          <FitText text={values.title} color={brand.colors.ink} width={inner} height={220} max={96} min={36} weight={700} />
+          <FitText text={values.title} color={ink} width={inner} height={220} max={96} min={36} weight={700} />
           <div style={{ display: 'flex', height: 24 }} />
-          <FitText text={values.when} color={brand.colors.ink} width={inner} height={64} max={44} min={24} weight={600} />
+          <FitText text={values.when} color={ink} width={inner} height={64} max={44} min={24} weight={600} />
           <div style={{ display: 'flex', height: 36 }} />
-          <BrandMark brand={brand} color={brand.colors.ink} />
+          <BrandMark brand={brand} color={ink} width={inner} />
         </div>
       </div>
     )
@@ -80,7 +82,7 @@ The export understands only a small part of CSS. What it does not know, it ignor
 - Story: keep text and logos out of the top 270 and bottom 270 pixels. The apps put their own buttons there.
   Photos and colours may fill the whole height.
 - Take colours from `brand.colors`, never as fixed values, so the design follows the brand.
-  Text needs a contrast of at least 4.5. `contrast()` and `readableOn()` in `lib/colors.ts` work it out.
+  Pick text colours with `readableOn(background, [first choice, second choice])`, so they stay readable when the brand changes.
 - No web addresses for pictures. Draw shapes with `div`, or with an inline `<svg>` without `<text>`.
 - Fixed words may use only letters in the brand font. No emoji and no arrows. The tests check this.
 - Never use a client's logo, photo or price from somewhere else without a yes from the person.

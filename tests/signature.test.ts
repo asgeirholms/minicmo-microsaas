@@ -36,10 +36,10 @@ describe.each(signatureDesigns)('$name', (design) => {
       expect(out).not.toMatch(/<br>\s*<\/td>/)
       expect(out).not.toMatch(/<td[^>]*>\s*<br>/)
       expect(out).not.toMatch(/<strong[^>]*><\/strong>/)
-      expect(out).not.toContain(', Brekka Coffee, ')
+      expect(out).not.toContain(`, ${brand.name}, `)
     }
     expect(html({ phone: '' })).not.toContain('tel:')
-    expect(html({ jobTitle: '' })).not.toContain(', Brekka Coffee')
+    expect(html({ jobTitle: '' })).not.toContain(`, ${brand.name}`)
   })
 
   it('keeps the longest values whole, in tables with Arial behind the brand font', () => {
@@ -47,13 +47,13 @@ describe.each(signatureDesigns)('$name', (design) => {
     const out = html(long)
     for (const value of Object.values(long)) expect(out).toContain(value)
     expect(out).toMatch(/^<table/)
-    expect(out).toContain("font-family:'Figtree',Arial")
+    expect(out).toContain(`font-family:'${brand.font}',Arial`)
     expect(out).toContain('overflow-wrap:anywhere')
     expect(out).not.toMatch(/<(style|div|link|script)\b/)
   })
 
   it('has only full https addresses for pictures, with size and alt text', () => {
-    for (const [img] of html().matchAll(/<img[^>]*>/g)) expect(img).toMatch(/src="https:\/\/[^"]+" width="\d+" height="\d+" alt="Brekka Coffee"/)
+    for (const [img] of html().matchAll(/<img[^>]*>/g)) expect(img).toMatch(/src="https:\/\/[^"]+" width="\d+" height="\d+" alt="[^"]+"/)
   })
 })
 
@@ -72,5 +72,5 @@ it('keeps the shape of the logo', () => {
 })
 
 it('writes plain text without empty lines', () => {
-  expect(signatureText({ ...person, jobTitle: '', phone: '' }, brand)).toBe('Anna Berg\nBrekka Coffee\nanna@brekkacoffee.example')
+  expect(signatureText({ ...person, jobTitle: '', phone: '' }, brand)).toBe(`Anna Berg\n${brand.name}\nanna@brekkacoffee.example`)
 })

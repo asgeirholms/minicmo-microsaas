@@ -2,7 +2,7 @@ import { globSync, readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 
 // Anyone can open these. Everything else has to check who is asking.
-const open = ['app/sign-in/page.tsx', 'app/sign-in/actions.ts', 'app/sign-in/confirm/page.tsx', 'app/dev-inbox/page.tsx', 'app/image-test/page.tsx', 'app/api/image-test/[design]/[size]/route.ts']
+const open = ['app/sign-in/page.tsx', 'app/sign-in/actions.ts', 'app/sign-in/confirm/page.tsx', 'app/brand-logo.png/route.ts', 'app/dev-inbox/page.tsx', 'app/image-test/page.tsx', 'app/api/image-test/[design]/[size]/route.ts']
 const files = globSync('app/**/{page.tsx,route.ts,route.tsx,actions.ts}').map((f) => f.replaceAll('\\', '/'))
 
 it('finds the pages', () => expect(files.length).toBeGreaterThan(8))

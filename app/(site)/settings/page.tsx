@@ -22,9 +22,9 @@ export default async function SettingsPage() {
       <div className="flex flex-wrap items-start gap-10">
         <section className="panel flex min-w-0 flex-[1_1_440px] flex-col gap-6">
           <h2>Brand</h2>
-          <div className="flex items-center gap-4 rounded-xl bg-white p-6 text-[1.75rem] leading-tight font-bold">
+          <div className="flex flex-wrap items-center gap-4 rounded-xl bg-white p-6 text-[1.75rem] leading-tight font-bold">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={brand.logo} alt="" className="h-[60px] w-auto" />
+            <img src={brand.logo} alt="" className="max-h-[60px] max-w-full object-contain" />
             {brand.name}
           </div>
           <ul className="flex flex-wrap gap-x-7 gap-y-4">

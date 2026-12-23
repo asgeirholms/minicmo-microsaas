@@ -10,7 +10,7 @@
     "start": "next start",
     "typecheck": "node scripts/lists.mjs && tsc --noEmit",
     "test": "node scripts/lists.mjs && vitest run",
-    "fonts": "node scripts/font-metrics.mjs",
+    "brand": "node scripts/brand.mjs",
     "test:browser": "node tests/browser/site.mjs",
     "test:images": "node scripts/image-test.mjs",
     "db:migrate": "node scripts/migrate.mjs",
@@ -22,7 +22,6 @@
     "@google/genai": "^3.12.0",
     "better-auth": "1.7.31",
     "drizzle-orm": "0.45.4",
-    "html-to-image": "^2.3.3",
     "mysql2": "^3.27.0",
     "next": "^16.5.3",
     "pg": "^8.23.1",
@@ -45,5 +44,8 @@
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22.18"
   }
 }

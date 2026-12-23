@@ -1,3 +1,4 @@
+import { readableOn } from '@/lib/colors'
 import { Photo, type PostDesign } from '@/lib/design'
 import { fitText, textWidth } from '@/lib/fit-text'
 
@@ -32,7 +33,7 @@ export const design: PostDesign = {
               padding: '26px 0',
               borderRadius: 18,
               background: brand.colors.accent,
-              color: brand.colors.ink,
+              color: readableOn(brand.colors.accent, [brand.colors.ink, brand.colors.paper]),
               fontSize: fit.size,
               lineHeight: 1.12,
               fontWeight: 700,

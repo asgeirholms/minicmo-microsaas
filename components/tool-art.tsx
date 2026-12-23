@@ -1,6 +1,6 @@
 import { postDesigns } from '@/designs/posts'
 import type { Brand } from '@/lib/design'
-import { texts } from '@/lib/samples'
+import { sampleValues } from '@/lib/samples'
 import type { ToolId } from '@/tools'
 
 const TILE = 168
@@ -11,10 +11,10 @@ export function ToolArt({ tool, brand }: { tool: ToolId; brand: Brand }) {
   if (tool === 'social-post')
     return (
       <div className="flex h-[168px] flex-wrap justify-center gap-7 overflow-hidden">
-        {postDesigns.slice(0, 4).map(({ id, Look }) => (
+        {postDesigns.filter((design) => design.sizes.includes('square')).slice(0, 4).map(({ id, fields, Look }) => (
           <div key={id} style={{ width: TILE, height: TILE, overflow: 'hidden' }}>
             <div style={{ width: 1080, height: 1080, transform: `scale(${TILE / 1080})`, transformOrigin: '0 0' }}>
-              <Look size="square" width={1080} height={1080} brand={brand} values={{ ...texts.short, photo: '/sample/photo.jpg' }} />
+              <Look size="square" width={1080} height={1080} brand={brand} values={sampleValues({ fields })} />
             </div>
           </div>
         ))}
@@ -33,7 +33,7 @@ export function ToolArt({ tool, brand }: { tool: ToolId; brand: Brand }) {
     return (
       <div className="flex items-center gap-4 rounded-[10px] bg-white px-6 py-5 text-sm">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={brand.logo} alt="" className="h-14 w-auto" />
+        <img src={brand.logo} alt="" className="max-h-14 max-w-24 object-contain" />
         <div>
           <strong className="text-[1.0625rem]">Anna Berg</strong>
           <br />

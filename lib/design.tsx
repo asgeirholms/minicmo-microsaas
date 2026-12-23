@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react'
 import metrics from '../brand/font-metrics.json'
-import { fitText, type Fit } from './fit-text'
+import { fitText, textWidth, type Fit } from './fit-text'
+import { logoSize } from './signature'
 import type { SizeId } from './sizes'
 
 export type Brand = {
@@ -111,12 +112,17 @@ export function checkLetters(input: string) {
   return { text: text.replace(/ +/g, ' '), missing: [...missing] }
 }
 
-export function BrandMark({ brand, color, scale = 1 }: { brand: Brand; color: string; scale?: number }) {
+/** The logo and the name. Together they are never wider than `width`. */
+export function BrandMark({ brand, color, width }: { brand: Brand; color: string; width: number }) {
+  const natural = logoSize(brand.logo)
+  const scale = Math.min(64 / natural.height, 180 / natural.width)
+  const logo = { width: Math.round(natural.width * scale), height: Math.round(natural.height * scale) }
+  const nameWidth = Math.min(width - logo.width - 18, Math.ceil(textWidth(brand.name, 34, 700) * 1.03))
   return (
     <div style={{ display: 'flex', alignItems: 'center' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={brand.logo} alt="" width={64 * scale} height={64 * scale} style={{ marginRight: 18 * scale }} />
-      <div style={{ display: 'flex', fontSize: 34 * scale, fontWeight: 700, color }}>{brand.name}</div>
+      <img src={brand.logo} alt="" width={logo.width} height={logo.height} style={{ marginRight: 18 }} />
+      <FitText text={brand.name} color={color} width={nameWidth} height={64} max={34} min={14} weight={700} />
     </div>
   )
 }

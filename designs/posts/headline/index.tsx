@@ -1,3 +1,4 @@
+import { readableOn } from '@/lib/colors'
 import { FitText, Photo, type PostDesign } from '@/lib/design'
 
 export const design: PostDesign = {
@@ -30,9 +31,9 @@ export const design: PostDesign = {
             background: brand.colors.primary,
           }}
         >
-          <FitText text={values.headline} color={brand.colors.paper} width={textWidth} height={wide ? 360 : 190} max={size === 'story' ? 110 : 92} min={40} weight={700} />
+          <FitText text={values.headline} color={readableOn(brand.colors.primary, [brand.colors.paper, brand.colors.ink])} width={textWidth} height={wide ? 360 : 190} max={size === 'story' ? 110 : 92} min={40} weight={700} />
           <div style={{ display: 'flex', height: 22 }} />
-          <FitText text={values.small} color={brand.colors.soft} width={textWidth} height={wide ? 124 : 64} max={42} min={26} weight={600} />
+          <FitText text={values.small} color={readableOn(brand.colors.primary, [brand.colors.soft, brand.colors.paper, brand.colors.ink])} width={textWidth} height={wide ? 124 : 64} max={42} min={26} weight={600} />
         </div>
       </div>
     )

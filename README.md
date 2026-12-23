@@ -21,7 +21,7 @@ It asks about your brand, sets up the site and helps you put it online.
 
 ## Start by hand
 
-You need [Node.js](https://nodejs.org) 22 or newer, [pnpm](https://pnpm.io) and
+You need [Node.js](https://nodejs.org) 22.18 or newer, [pnpm](https://pnpm.io) and
 [Docker](https://www.docker.com). A free [Neon](https://neon.com) database works instead of Docker.
 
 ```bash
@@ -47,7 +47,8 @@ Ask for a sign-in link, then open http://localhost:3000/dev-inbox. Emails stay t
 
 Say these to your AI code builder:
 
-- "Refresh the brand" changes the logo, colours, fonts and voice in `brand/`.
+- "Refresh the brand" changes the logo, colours, fonts and voice in `brand/`. By hand: edit `brand/brand.json`, then
+  run `pnpm brand`.
 - "Make a new design" adds a folder in `designs/posts/`. The form builds itself from the fields.
 - "Make a new scene" adds a folder in `scenes/` for Product photos.
 - "Make a new tool" adds a page and a menu item.

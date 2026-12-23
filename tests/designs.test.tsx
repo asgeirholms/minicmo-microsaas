@@ -1,14 +1,18 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { postDesigns } from '@/designs/posts'
-import brand from '@/brand/brand.json'
-import { checkLetters, photoRect, type PhotoPlace, type PostDesign } from '@/lib/design'
+import brandFile from '@/brand/brand.json'
+import { checkLetters, photoRect, type Brand, type PhotoPlace, type PostDesign } from '@/lib/design'
 import { fitText } from '@/lib/fit-text'
+import { contrast } from '@/lib/colors'
 import { sampleValues, textIds } from '@/lib/samples'
 import { sizes, type SizeId } from '@/lib/sizes'
 
-const look = (design: PostDesign, size: SizeId, values: Record<string, string>, places?: Record<string, PhotoPlace>) =>
-  renderToStaticMarkup(<design.Look size={size} width={sizes[size].width} height={sizes[size].height} brand={{ ...brand, logo: '' }} values={values} places={places} />)
+const svg = (viewBox: string) => `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}"></svg>`)}`
+const brand: Brand = { ...brandFile, logo: svg('0 0 30 30') }
+
+const look = (design: PostDesign, size: SizeId, values: Record<string, string>, places?: Record<string, PhotoPlace>, by = brand) =>
+  renderToStaticMarkup(<design.Look size={size} width={sizes[size].width} height={sizes[size].height} brand={by} values={values} places={places} />)
 
 describe('sample texts', () => {
   const unknown = { fields: [{ id: 'never-seen', label: 'Something new', type: 'text', maxLength: 37 }] } as Pick<PostDesign, 'fields'>
@@ -46,6 +50,16 @@ describe('every design in every size', () => {
         expect(checkLetters(text).missing).toEqual([])
       })
     }
+    it(`${design.name} also works for a brand with light colours, a wide logo and a long name`, () => {
+      const colors = { primary: '#ffe45c', accent: '#1b1b3a', soft: '#20304f', ink: '#101010', paper: '#ffffff' }
+      const other = { ...brand, name: 'Wonderful Wholesale Warehouse Company of the North', logo: svg('0 0 500 100'), colors }
+      for (const size of design.sizes) {
+        const html = look(design, size, sampleValues(design, 'long'), undefined, other)
+        expect(html, size).not.toContain('data-fit="no"')
+        const backgrounds = Object.values(colors).filter((c) => html.includes(`background:${c}`))
+        for (const [, color] of html.matchAll(/[;"]color:(#[0-9a-f]{6})/gi)) expect(Math.max(...backgrounds.map((b) => contrast(color, b))), `${size} ${color}`).toBeGreaterThanOrEqual(4.5)
+      }
+    })
     for (const field of design.fields)
       if (field.type === 'photo')
         it(`${design.name} lets staff move the photo "${field.label}"`, () => {

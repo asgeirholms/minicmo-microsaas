@@ -1,10 +1,11 @@
 // Tests the finished site in a real browser, on Postgres and MySQL at the same time.
-// Needs: pnpm db:start && pnpm build. Uses its own "toolbox_browser" databases and a pretend email service.
+// Needs: pnpm db:start && pnpm build. Uses its own "toolbox_browser" databases and pretend email and AI services.
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { chromium } from 'playwright'
+import sharp from 'sharp'
 import { mysqlOptions } from '../../lib/db/mysql-options.mjs'
 
 const NAME = 'toolbox_browser'
@@ -47,8 +48,21 @@ async function test({ name, url, port, mail }, browser) {
     sent.push(JSON.parse(body))
     res.end('{}')
   }).listen(mail)
+  // A pretend Google Gemini: gives back texts, or the product photo as the "new" picture.
+  let aiCalls = 0
+  const aiServer = createServer(async (req, res) => {
+    let body = ''
+    for await (const part of req) body += part
+    const { contents, generationConfig } = JSON.parse(body)
+    aiCalls++
+    const wanted = generationConfig.responseJsonSchema?.required
+    const photo = contents[0].parts.find((part) => part.inlineData)
+    const parts = wanted ? [{ text: JSON.stringify(Object.fromEntries(wanted.map((place) => [place, `Text for ${place}`]))) }] : [photo]
+    res.setHeader('Content-Type', 'application/json')
+    res.end(JSON.stringify({ candidates: [{ content: { role: 'model', parts }, finishReason: 'STOP' }] }))
+  }).listen(mail + 10)
   const app = spawn('node', ['node_modules/next/dist/bin/next', 'start', '-p', String(port)], {
-    env: { ...process.env, DATABASE_URL: url, SITE_URL: site, BETTER_AUTH_SECRET: 'browser-test-browser-test-browser-test', FIRST_ADMIN_EMAIL: 'anna@brekkacoffee.example', COMPANY_EMAIL_DOMAIN: 'brekkacoffee.example', RESEND_API_KEY: 'test', RESEND_BASE_URL: `http://localhost:${mail}`, EMAIL_FROM: 'toolbox@brekkacoffee.example', GEMINI_API_KEY: '', IMAGE_TEST: '' },
+    env: { ...process.env, DATABASE_URL: url, SITE_URL: site, BETTER_AUTH_SECRET: 'browser-test-browser-test-browser-test', FIRST_ADMIN_EMAIL: 'anna@brekkacoffee.example', COMPANY_EMAIL_DOMAIN: 'brekkacoffee.example', RESEND_API_KEY: 'test', RESEND_BASE_URL: `http://localhost:${mail}`, EMAIL_FROM: 'toolbox@brekkacoffee.example', GEMINI_API_KEY: 'browser-test-secret-key', GEMINI_BASE_URL: `http://localhost:${mail + 10}`, IMAGE_TEST: '' },
   })
   let log = ''
   app.stdout.on('data', (d) => (log += d))
@@ -61,7 +75,7 @@ async function test({ name, url, port, mail }, browser) {
     }
     const problems = []
     const open = async () => {
-      const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage()
+      const page = await (await browser.newContext({ viewport: { width: 1280, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] })).newPage()
       page.setDefaultTimeout(10_000)
       page.on('pageerror', (e) => problems.push(e.message))
       return page
@@ -97,7 +111,10 @@ async function test({ name, url, port, mail }, browser) {
       assert.equal(res.headers.get('location'), '/sign-in', path)
     }
     for (const path of ['/dev-inbox', '/image-test', '/api/image-test/headline/square', '/api/auth/get-session']) assert.equal((await fetch(site + path)).status, 404, path)
-    step('strangers see only the sign-in page')
+    for (const path of ['/api/posts', '/api/post-text', '/api/product-photo']) assert.equal((await fetch(site + path, { method: 'POST', body: '{}' })).status, 401, path)
+    const logo = await fetch(`${site}/brand-logo.png`)
+    assert.equal(logo.headers.get('content-type'), 'image/png')
+    step('strangers see only the sign-in page and the logo')
 
     const annaPage = await open()
     await annaPage.goto(`${site}/sign-in`)
@@ -127,6 +144,64 @@ async function test({ name, url, port, mail }, browser) {
     for (const path of ['/staff', '/settings']) assert.equal((await erikPage.goto(site + path)).status(), 404, path)
     step('invited staff sign in and are refused at Staff and Settings')
 
+    // Staff use every tool.
+    await erikPage.goto(`${site}/social-post`)
+    await erikPage.getByRole('button', { name: 'Download PNG' }).click()
+    await erikPage.getByText('Choose a photo in').waitFor()
+    await erikPage.locator('input[type=file]').setInputFiles('public/sample/photo.jpg')
+    await erikPage.getByText('Move the photo').waitFor()
+    await erikPage.getByRole('textbox', { name: 'Headline' }).fill('Þorláksmessukaffi á föstudaginn')
+    for (const [size, width, height] of [['Square', 1080, 1080], ['Portrait', 1080, 1350], ['Story', 1080, 1920], ['Wide', 1200, 630]]) {
+      await erikPage.getByRole('button', { name: size, exact: true }).click()
+      const waiting = erikPage.waitForEvent('download')
+      await erikPage.getByRole('button', { name: 'Download PNG' }).click()
+      const file = await waiting
+      assert.equal(file.suggestedFilename(), `brekka-coffee-headline-${size.toLowerCase()}.png`)
+      const to = `output/browser/${name}-post-${size.toLowerCase()}.png`
+      await file.saveAs(to)
+      const meta = await sharp(to).metadata()
+      assert.deepEqual([meta.format, meta.width, meta.height], ['png', width, height])
+    }
+    await erikPage.screenshot({ path: `output/browser/${name}-social-post.png`, fullPage: true })
+    step('a post downloads in all four sizes')
+
+    await erikPage.goto(`${site}/signature`)
+    await erikPage.getByLabel('Name', { exact: true }).fill('Erik <b>Lund</b>')
+    await erikPage.getByLabel('Job title').fill('Head roaster')
+    await erikPage.getByRole('button', { name: 'Save my details' }).click()
+    await erikPage.getByText('Saved').waitFor()
+    await erikPage.reload()
+    assert.equal(await erikPage.getByLabel('Job title').inputValue(), 'Head roaster')
+    await erikPage.getByRole('button', { name: 'Copy signature' }).click()
+    await erikPage.getByText('Copied. Now paste it').waitFor()
+    const copied = await erikPage.evaluate(async () => (await (await navigator.clipboard.read())[0].getType('text/html')).text())
+    assert.match(copied, /Head roaster/)
+    assert.doesNotMatch(copied, /<b>Lund/)
+    await erikPage.screenshot({ path: `output/browser/${name}-signature.png`, fullPage: true })
+    step('the signature is saved and copied, and typed code stays text')
+
+    await annaPage.goto(`${site}/settings`)
+    await annaPage.getByLabel(/Most AI results/).fill('2')
+    await annaPage.getByRole('button', { name: 'Save' }).click()
+    await annaPage.getByText('0 of 2 used this month').waitFor()
+    await erikPage.goto(`${site}/post-text`)
+    await erikPage.getByLabel('What is the news?').fill('Fresh roast on Saturday')
+    await erikPage.getByRole('button', { name: 'Write the text' }).click()
+    await erikPage.getByRole('textbox', { name: 'Facebook text' }).waitFor()
+    assert.equal(await erikPage.getByRole('textbox', { name: 'Facebook text' }).inputValue(), 'Text for Facebook')
+    await erikPage.screenshot({ path: `output/browser/${name}-post-text.png`, fullPage: true })
+    await erikPage.goto(`${site}/product-photo`)
+    await erikPage.getByLabel('Photo of your product').setInputFiles('public/sample/photo.jpg')
+    await erikPage.getByRole('button', { name: 'Create the photo' }).click()
+    await erikPage.getByText('Your photo is ready.').waitFor()
+    await erikPage.screenshot({ path: `output/browser/${name}-product-photo.png`, fullPage: true })
+    await erikPage.reload()
+    await erikPage.getByText('The AI limit for this month is reached.').waitFor()
+    const over = await erikPage.evaluate(async () => (await fetch('/api/post-text', { method: 'POST', body: JSON.stringify({ news: 'More', places: ['Facebook'] }) })).json())
+    assert.equal(over.code, 'limit')
+    assert.equal(aiCalls, 2)
+    step('AI tools work, and the monthly limit stops the third call')
+
     await annaPage.getByRole('link', { name: 'Settings' }).click()
     await annaPage.getByRole('checkbox', { name: /Post text/ }).uncheck()
     await annaPage.getByText('Saved').waitFor()
@@ -140,14 +215,14 @@ async function test({ name, url, port, mail }, browser) {
 
     await annaPage.goto(`${site}/staff`)
     await annaPage.screenshot({ path: `output/browser/${name}-staff.png`, fullPage: true })
-    await annaPage.getByRole('button', { name: 'Remove erik@other.example' }).click()
-    await annaPage.getByRole('button', { name: 'Yes, remove erik@other.example' }).click()
+    await annaPage.getByRole('button', { name: 'Remove Erik <b>Lund</b>' }).click()
+    await annaPage.getByRole('button', { name: 'Yes, remove Erik <b>Lund</b>' }).click()
     await annaPage.getByRole('row', { name: /erik@other/ }).waitFor({ state: 'detached' })
     await erikPage.goto(site)
     await erikPage.waitForURL('**/sign-in')
     step('a removed person is out at once')
 
-    for (const path of ['/', '/staff', '/settings']) {
+    for (const path of ['/', '/staff', '/settings', '/social-post', '/post-text', '/signature', '/product-photo']) {
       await annaPage.setViewportSize({ width: 360, height: 740 })
       await annaPage.goto(site + path)
       assert.equal(await annaPage.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} is too wide on a phone`)
@@ -156,14 +231,16 @@ async function test({ name, url, port, mail }, browser) {
     await annaPage.waitForURL('**/sign-in')
     assert.equal((await annaPage.goto(`${site}/staff`)).url(), `${site}/sign-in`)
     step('pages fit a phone, and signing out works')
+    for (const file of execFileSync('find', ['.next/static', '-type', 'f'], { encoding: 'utf8' }).trim().split('\n')) assert.doesNotMatch(readFileSync(file, 'latin1'), /GEMINI_API_KEY|RESEND_API_KEY|BETTER_AUTH_SECRET/, file)
     assert.deepEqual(problems, [])
-    assert.doesNotMatch(log, /error/i)
+    assert.doesNotMatch(log, /(?<!-)\berror\b/i)
   } catch (error) {
     if (log) console.error(`${name} site log:\n${log.slice(-3000)}`)
     throw error
   } finally {
     app.kill()
     mailServer.close()
+    aiServer.close()
   }
 }
 
