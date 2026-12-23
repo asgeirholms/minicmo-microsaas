@@ -276,8 +276,14 @@ async function test({ name, url, port, mail }, browser) {
   }
 }
 
-const browser = await chromium.launch()
-const results = await Promise.allSettled(databases.map((d) => test(d, browser)))
-await browser.close()
+// A browser of its own for each database: pages in one browser share a clipboard.
+const results = await Promise.allSettled(databases.map(async (d) => {
+  const browser = await chromium.launch()
+  try {
+    await test(d, browser)
+  } finally {
+    await browser.close()
+  }
+}))
 results.forEach((r, i) => console.log(databases[i].name, r.status === 'fulfilled' ? 'PASSED' : `FAILED: ${r.reason.stack}`))
 process.exitCode = results.every((r) => r.status === 'fulfilled') ? 0 : 1
