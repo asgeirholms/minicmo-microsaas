@@ -34,7 +34,8 @@ function readFont(bytes) {
   }
   if (font.tables.fvar) throw new Error('This is a variable font: one file with all weights. Use one file per weight. Downloads from Google Fonts often have them in a folder named "static".')
   const widths = {}
-  for (let i = 0; i < font.glyphs.length; i++) {
+  // From 1: glyph 0 is the empty box that shows for a missing letter, and some fonts point real letters at it.
+  for (let i = 1; i < font.glyphs.length; i++) {
     const glyph = font.glyphs.get(i)
     for (const code of glyph.unicodes ?? []) widths[code] = Math.round((glyph.advanceWidth / font.unitsPerEm) * 1000)
   }
