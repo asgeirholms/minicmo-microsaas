@@ -1,7 +1,22 @@
 {
   "name": "Brekka Coffee",
   "website": "brekkacoffee.example",
+  "logo": "logo.svg",
   "font": "Figtree",
+  "fontFiles": {
+    "400": [
+      "fonts/figtree-latin-400-normal.woff",
+      "fonts/figtree-latin-ext-400-normal.woff"
+    ],
+    "600": [
+      "fonts/figtree-latin-600-normal.woff",
+      "fonts/figtree-latin-ext-600-normal.woff"
+    ],
+    "700": [
+      "fonts/figtree-latin-700-normal.woff",
+      "fonts/figtree-latin-ext-700-normal.woff"
+    ]
+  },
   "colors": {
     "primary": "#0E4A4F",
     "accent": "#FF7A59",

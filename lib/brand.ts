@@ -1,12 +1,19 @@
 import 'server-only'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
-import brandFile from '@/brand/brand.json'
+import json from '@/brand/brand.json'
+import { checkBrand } from '@/brand/schema'
 import type { Brand } from './design'
 
 export const root = process.cwd()
 
+const checked = checkBrand(json)
+if (!checked.brand) throw new Error(`Fix brand/brand.json, then run pnpm brand.\n${checked.errors.join('\n')}`)
+export const brandFile = checked.brand
+
 export async function getBrand(): Promise<Brand> {
-  const logo = await readFile(path.join(root, 'brand/logo.svg'))
-  return { ...brandFile, logo: `data:image/svg+xml;base64,${logo.toString('base64')}` }
+  const { name, website, font, logo, colors, colorNames, voice, source } = brandFile
+  const file = await readFile(path.join(root, 'brand', logo))
+  const type = logo === 'logo.svg' ? 'image/svg+xml' : 'image/png'
+  return { name, website, font, colors, colorNames, voice, source, logo: `data:${type};base64,${file.toString('base64')}` }
 }

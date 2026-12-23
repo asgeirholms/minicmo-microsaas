@@ -1,0 +1,147 @@
+// Checks brand/brand.json and makes the two files that follow from it:
+//   brand/font-metrics.json  how wide each letter is, so text is measured the same way on the server and in every browser
+//   app/brand.css            the fonts for the pages
+// Run it after every change in the brand folder: pnpm brand
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import * as opentype from 'opentype.js'
+import { checkBrand, fontList } from '../brand/schema.ts'
+import { contrast } from '../lib/colors.ts'
+
+const parse = opentype.parse ?? opentype.default.parse
+const letters = {
+  Icelandic: 'áéíóúýþæöðÁÉÍÓÚÝÞÆÖÐ',
+  'Danish, Norwegian or Swedish': 'æøåäöÆØÅÄÖ',
+  German: 'äöüßÄÖÜ',
+  French: 'àâçéèêëîïôùûœÀÇÉÈÊ',
+  'Spanish or Portuguese': 'áéíóúñãõç¿¡ÁÉÍÓÚÑ',
+  Polish: 'ąćęłńóśźżĄĆĘŁŃÓŚŹŻ',
+  'Czech or Slovak': 'áčďéěíňóřšťúůýžČŘŠŽ',
+  'money and quote': '$€£“”‘’',
+}
+const english = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,!?:;\'"-&%()/'
+
+/** The widths of all letters in a font file, by letter number. Throws a plain message when the file cannot be used. */
+function readFont(bytes) {
+  const start = bytes.toString('latin1', 0, 4)
+  if (start === 'wOF2') throw new Error('This is a WOFF2 file, also if its name says something else. Use TTF, OTF or WOFF.')
+  let font
+  try {
+    font = parse(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength))
+  } catch {
+    throw new Error('This is not a font file that works here. Use TTF, OTF or WOFF.')
+  }
+  if (font.tables.fvar) throw new Error('This is a variable font: one file with all weights. Use one file per weight. Downloads from Google Fonts often have them in a folder named "static".')
+  const widths = {}
+  for (let i = 0; i < font.glyphs.length; i++) {
+    const glyph = font.glyphs.get(i)
+    for (const code of glyph.unicodes ?? []) widths[code] = Math.round((glyph.advanceWidth / font.unitsPerEm) * 1000)
+  }
+  return widths
+}
+
+/** [65, 66, 67, 97] becomes "U+41-43, U+61". */
+function unicodeRange(codes) {
+  const ranges = []
+  for (const code of codes) {
+    const last = ranges.at(-1)
+    if (last && code === last[1] + 1) last[1] = code
+    else ranges.push([code, code])
+  }
+  return ranges.map(([from, to]) => `U+${from.toString(16)}${to > from ? `-${to.toString(16)}` : ''}`).join(', ')
+}
+
+function checkLogo(name, bytes) {
+  const errors = []
+  const warnings = []
+  if (name === 'logo.png') {
+    if (bytes.toString('latin1', 1, 4) !== 'PNG') errors.push('logo: brand/logo.png is not a PNG picture. Export it again as PNG.')
+  } else {
+    const svg = bytes.toString('utf8')
+    if (!/<svg[\s>]/.test(svg)) errors.push('logo: brand/logo.svg is not an SVG picture. Export it again as SVG.')
+    else if (!/<svg[^>]*\sviewBox=/.test(svg)) errors.push('logo: brand/logo.svg has no viewBox, so its shape is unknown. Export it again as SVG.')
+    if (/<text[\s>]/.test(svg)) warnings.push('The logo has live text, which can show in the wrong font. Turn the text into shapes and export it again.')
+  }
+  if (bytes.length > 200_000) warnings.push(`The logo is ${Math.round(bytes.length / 1000)} KB and is part of every page. Make it smaller than 200 KB.`)
+  return { errors, warnings }
+}
+
+function checkColors({ colors, colorNames }) {
+  const pairs = [['paper', 'primary'], ['soft', 'primary'], ['ink', 'accent'], ['ink', 'soft'], ['primary', 'soft'], ['ink', 'paper']]
+  return pairs
+    .map(([text, back]) => ({ text, back, value: contrast(colors[text], colors[back]) }))
+    .filter(({ value }) => value < 4.5)
+    .map(({ text, back, value }) => `${colorNames[text]} text (${text}) on ${colorNames[back]} (${back}) is hard to read: ${(Math.floor(value * 10) / 10).toFixed(1)}, and text needs 4.5.`)
+}
+
+/** Everything that follows from the brand folder. Changes no files. */
+export function makeBrand(root) {
+  const folder = path.join(root, 'brand')
+  let data
+  try {
+    data = JSON.parse(readFileSync(path.join(folder, 'brand.json'), 'utf8'))
+  } catch (error) {
+    return { errors: [error.code === 'ENOENT' ? 'brand/brand.json is missing.' : `brand/brand.json has a typing mistake, often a missing or extra comma. ${error.message}`], warnings: [] }
+  }
+  const { brand, errors } = checkBrand(data)
+  if (!brand) return { errors, warnings: [] }
+
+  // Compared letter by letter: a Mac or Windows computer ignores capitals in file names, but the live site does not.
+  const read = (label, file) => {
+    const { dir, base } = path.parse(path.join(folder, file))
+    if (existsSync(dir) && readdirSync(dir).includes(base)) return readFileSync(path.join(dir, base))
+    errors.push(`${label}: brand/${file} is missing. Check the name, also small and capital letters.`)
+  }
+  const warnings = checkColors(brand)
+  const logo = read('logo', brand.logo)
+  if (logo) {
+    const found = checkLogo(brand.logo, logo)
+    errors.push(...found.errors)
+    warnings.push(...found.warnings)
+  }
+
+  const fonts = new Map()
+  for (const file of new Set(Object.values(brand.fontFiles).flat())) {
+    const bytes = read('fontFiles', file)
+    if (!bytes) continue
+    try {
+      fonts.set(file, readFont(bytes))
+    } catch (error) {
+      errors.push(`fontFiles: brand/${file}: ${error.message}`)
+    }
+  }
+  if (errors.length) return { errors, warnings }
+
+  const metrics = {}
+  const css = ['/* Made by "pnpm brand" from brand/brand.json. Do not edit. */']
+  for (const { weight, file } of fontList(brand)) {
+    const known = (metrics[weight] ??= {})
+    const added = Object.entries(fonts.get(file)).filter(([code]) => !(code in known))
+    // Only letters the files before it do not have, so the pages pick the same file as the image export.
+    const range = Object.keys(known).length ? ` unicode-range: ${unicodeRange(added.map(([code]) => Number(code)))};` : ''
+    if (added.length) css.push(`@font-face { font-family: "${brand.font}"; font-weight: ${weight}; font-display: swap; src: url("../brand/${file}");${range} }`)
+    Object.assign(known, Object.fromEntries(added))
+  }
+
+  // A letter that only some weights have would be drawn in another font, so the toolbox treats it as missing.
+  for (const known of Object.values(metrics)) for (const code of Object.keys(known)) if (Object.values(metrics).some((other) => !(code in other))) delete known[code]
+
+  const missing = (text) => [...new Set(text)].filter((letter) => !(letter.codePointAt(0) in metrics[400]))
+  if (missing(english).length) errors.push(`fontFiles: the font has no ${missing(english).join(' ')}. Add the file with the basic letters, often named "latin".`)
+  for (const [name, text] of Object.entries(letters)) if (missing(text).length) warnings.push(`The font has no ${missing(text).join(' ')} (${name}). They will show in another font. Add a font file that has them, often named "latin-ext".`)
+  return { brand, errors, warnings, files: { 'brand/font-metrics.json': JSON.stringify(metrics), 'app/brand.css': `${css.join('\n')}\n` } }
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
+  const { brand, errors, warnings, files } = makeBrand(root)
+  for (const warning of warnings) console.warn(`Check: ${warning}`)
+  if (errors.length) {
+    for (const error of errors) console.error(`Fix: ${error}`)
+    process.exitCode = 1
+  } else {
+    for (const [file, text] of Object.entries(files)) writeFileSync(path.join(root, file), text)
+    console.log(`The ${brand.name} brand is ready. Restart pnpm dev if it is running.`)
+  }
+}

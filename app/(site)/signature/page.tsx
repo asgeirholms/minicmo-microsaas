@@ -1,6 +1,26 @@
+import type { Metadata } from 'next'
+import { getBrand } from '@/lib/brand'
+import { siteUrl } from '@/lib/env'
 import { requireTool } from '@/lib/session'
+import { SignatureForm } from './signature-form'
+
+export const metadata: Metadata = { title: 'Email signature' }
 
 export default async function Signature() {
-  await requireTool('signature')
-  return <h1>Signature is being built</h1>
+  const { name, jobTitle, phone, email } = await requireTool('signature')
+  const site = siteUrl()
+  return (
+    <>
+      <div className="flex flex-col gap-2.5">
+        <h1>Email signature</h1>
+        <p className="lead">Fill in your details, copy the signature and paste it into your email program.</p>
+      </div>
+      <SignatureForm
+        saved={{ name, jobTitle, phone, email }}
+        brand={await getBrand()}
+        logoUrl={`${site}/brand-logo.png`}
+        onThisComputer={['localhost', '127.0.0.1', '[::1]'].includes(new URL(site).hostname)}
+      />
+    </>
+  )
 }

@@ -2,32 +2,81 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { postDesigns } from '@/designs/posts'
 import brand from '@/brand/brand.json'
+import { checkLetters, photoRect, type PhotoPlace, type PostDesign } from '@/lib/design'
 import { fitText } from '@/lib/fit-text'
-import { textIds, texts } from '@/lib/samples'
-import { sizes } from '@/lib/sizes'
+import { sampleValues, textIds } from '@/lib/samples'
+import { sizes, type SizeId } from '@/lib/sizes'
+
+const look = (design: PostDesign, size: SizeId, values: Record<string, string>, places?: Record<string, PhotoPlace>) =>
+  renderToStaticMarkup(<design.Look size={size} width={sizes[size].width} height={sizes[size].height} brand={{ ...brand, logo: '' }} values={values} places={places} />)
 
 describe('sample texts', () => {
+  const unknown = { fields: [{ id: 'never-seen', label: 'Something new', type: 'text', maxLength: 37 }] } as Pick<PostDesign, 'fields'>
   it('fills every field to its limit in the long version, and never goes over', () => {
-    for (const design of postDesigns)
+    for (const design of [...postDesigns, unknown])
       for (const field of design.fields) {
         if (field.type !== 'text') continue
-        for (const id of textIds) expect((texts[id] as Record<string, string>)[field.id].length, `${id} ${field.id}`).toBeLessThanOrEqual(field.maxLength)
-        expect((texts.long as Record<string, string>)[field.id].length, field.id).toBe(field.maxLength)
+        for (const id of textIds) expect(sampleValues(design, id)[field.id].length, `${id} ${field.id}`).toBeLessThanOrEqual(field.maxLength)
+        expect(sampleValues(design, 'long')[field.id].length, field.id).toBe(field.maxLength)
       }
   })
 })
 
 describe('every design in every size', () => {
-  const widest = Object.fromEntries(postDesigns.flatMap((d) => d.fields).map((f) => [f.id, f.type === 'text' ? 'W'.repeat(f.maxLength) : f.type === 'choice' ? f.options[0] : '']))
-  for (const design of postDesigns)
-    for (const size of design.sizes)
-      for (const [id, values] of [...Object.entries(texts), ['widest', widest]] as [string, Record<string, string>][])
+  for (const design of postDesigns) {
+    const fill = (text: (maxLength: number) => string) => ({ ...sampleValues(design), ...Object.fromEntries(design.fields.flatMap((f) => (f.type === 'text' ? [[f.id, text(f.maxLength)]] : []))) })
+    const short = sampleValues(design)
+    const cases = {
+      ...Object.fromEntries(textIds.map((id) => [id, sampleValues(design, id)])),
+      widest: fill((max) => 'W'.repeat(max)),
+      'one letter': fill(() => 'a'),
+    }
+    for (const size of design.sizes) {
+      for (const [id, values] of Object.entries(cases))
         it(`${design.name}, ${size}, ${id} text fits`, () => {
-          const { width, height } = sizes[size]
-          const html = renderToStaticMarkup(<design.Look size={size} width={width} height={height} brand={{ ...brand, logo: '' }} values={{ ...values, photo: 'x' }} />)
+          const html = look(design, size, values)
           expect(html).toContain('data-fit="yes"')
           expect(html).not.toContain('data-fit="no"')
         })
+      it(`${design.name}, ${size}, works while the fields are empty`, () => {
+        expect(look(design, size, fill(() => ''))).not.toMatch(/undefined|NaN/)
+      })
+      it(`${design.name}, ${size}, has only letters from the brand font`, () => {
+        const text = look(design, size, short).replace(/<[^>]*>/g, ' ')
+        expect(checkLetters(text).missing).toEqual([])
+      })
+    }
+    for (const field of design.fields)
+      if (field.type === 'photo')
+        it(`${design.name} lets staff move the photo "${field.label}"`, () => {
+          for (const size of design.sizes) {
+            const at = (x: number) => look(design, size, short, { [field.id]: { naturalWidth: 1600, naturalHeight: 1600, x, y: 0.5, zoom: 2 } })
+            expect(at(0), size).not.toBe(at(1))
+          }
+        })
+  }
+})
+
+describe('photo position', () => {
+  const photo = { naturalWidth: 1600, naturalHeight: 1200, x: 0.5, y: 0.5, zoom: 1 }
+  it('fills the box and starts in the middle', () => {
+    expect(photoRect(1080, 1080, photo)).toEqual({ width: 1440, height: 1080, left: -180, top: 0 })
+  })
+  it('never shows an empty edge', () => {
+    for (const x of [0, 1]) for (const y of [0, 1]) for (const zoom of [1, 1.37, 4]) for (const [width, height] of [[600, 630], [1080, 1920], [1080, 233]]) {
+      const rect = photoRect(width, height, { ...photo, x, y, zoom })
+      expect(Math.max(rect.left, rect.top)).toBeLessThanOrEqual(0)
+      expect(rect.left + rect.width).toBeGreaterThanOrEqual(width)
+      expect(rect.top + rect.height).toBeGreaterThanOrEqual(height)
+    }
+  })
+})
+
+describe('letters', () => {
+  it('leaves out what the font cannot draw, and says which', () => {
+    expect(checkLetters('Þór ☕ is\nhere 👩‍👩‍👧 αβ ☕')).toEqual({ text: 'Þór is here ', missing: ['☕', '👩‍👩‍👧', 'α', 'β'] })
+  })
+  it('puts loose accents together', () => expect(checkLetters('e\u0301')).toEqual({ text: 'é', missing: [] }))
 })
 
 describe('fitText', () => {

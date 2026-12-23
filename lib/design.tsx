@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react'
+import metrics from '../brand/font-metrics.json'
 import { fitText, type Fit } from './fit-text'
 import type { SizeId } from './sizes'
 
@@ -18,7 +19,19 @@ export type Field =
   | { id: string; label: string; type: 'photo' }
   | { id: string; label: string; type: 'choice'; options: string[] }
 
-export type LookProps = { size: SizeId; width: number; height: number; brand: Brand; values: Record<string, string> }
+/** Where a photo sits in its box. x and y go from 0 (left, top) to 1 (right, bottom). Zoom 1 just fills the box. */
+export type PhotoPlace = { naturalWidth: number; naturalHeight: number; x: number; y: number; zoom: number }
+
+export type LookProps = {
+  size: SizeId
+  width: number
+  height: number
+  brand: Brand
+  /** What the person filled in, by field id. */
+  values: Record<string, string>
+  /** By photo field id. Pass it on to <Photo>. */
+  places?: Record<string, PhotoPlace>
+}
 
 export type PostDesign = {
   /** The same as the folder name. */
@@ -59,10 +72,43 @@ export function FitText({ text, color, letterSpacing, ...box }: Box & { text: st
   )
 }
 
-export function Photo({ src, width, height }: { src: string; width: number; height: number }) {
-  // A plain img: the same markup has to work in the browser and in the server export.
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt="" width={width} height={height} style={{ width, height, objectFit: 'cover' }} />
+/** Size and position of the whole photo behind its box, in whole pixels so the browser and the export agree. */
+export function photoRect(width: number, height: number, place: PhotoPlace) {
+  const scale = Math.max(width / place.naturalWidth, height / place.naturalHeight) * place.zoom
+  const full = { width: Math.max(width, Math.round(place.naturalWidth * scale)), height: Math.max(height, Math.round(place.naturalHeight * scale)) }
+  return { ...full, left: Math.round((width - full.width) * place.x), top: Math.round((height - full.height) * place.y) }
+}
+
+/** The photo from the field with this id. It always fills the box, and staff can move and zoom it. */
+export function Photo({ id, values, places, width, height }: Pick<LookProps, 'values'> & { id: string; places: LookProps['places']; width: number; height: number }) {
+  const place = places?.[id]
+  const rect = place && photoRect(width, height, place)
+  return (
+    <div data-photo={id} style={{ display: 'flex', position: 'relative', overflow: 'hidden', flexShrink: 0, width, height }}>
+      {/* A plain img: the same markup has to work in the browser and in the server export. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={values[id]}
+        alt=""
+        width={rect?.width ?? width}
+        height={rect?.height ?? height}
+        style={rect ? { position: 'absolute', maxWidth: rect.width, ...rect } : { width, height, objectFit: 'cover' }}
+      />
+    </div>
+  )
+}
+
+const graphemes = new Intl.Segmenter()
+
+/** Splits a text into what the brand font can draw and what it cannot, such as emoji. Both the preview and the export draw only `text`. */
+export function checkLetters(input: string) {
+  let text = ''
+  const missing = new Set<string>()
+  for (const { segment } of graphemes.segment(input.normalize('NFC').replace(/\s+/g, ' '))) {
+    if ([...segment].every((char) => char.codePointAt(0)! in metrics[400])) text += segment
+    else missing.add(segment)
+  }
+  return { text: text.replace(/ +/g, ' '), missing: [...missing] }
 }
 
 export function BrandMark({ brand, color, scale = 1 }: { brand: Brand; color: string; scale?: number }) {

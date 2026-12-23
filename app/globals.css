@@ -1,10 +1,6 @@
 @import 'tailwindcss';
 
-@font-face { font-family: Figtree; font-weight: 400; src: url('../brand/fonts/figtree-latin-400-normal.woff') format('woff'); }
-@font-face { font-family: Figtree; font-weight: 600; src: url('../brand/fonts/figtree-latin-600-normal.woff') format('woff'); }
-@font-face { font-family: Figtree; font-weight: 700; src: url('../brand/fonts/figtree-latin-700-normal.woff') format('woff'); }
-
-/* The colours come from brand/brand.json, set on <html> in app/layout.tsx. */
+/* The colours come from brand/brand.json, set on <html> in app/layout.tsx. The fonts are in brand.css. */
 @theme inline {
   --font-sans: var(--brand-font), sans-serif;
   --color-primary: var(--brand-primary);
@@ -14,8 +10,8 @@
   --color-ink: var(--brand-ink);
   --color-paper: var(--brand-paper);
   --color-strong: var(--brand-strong); /* the main colour, dark enough to read as text */
-  --color-tint: color-mix(in srgb, var(--brand-primary) 11%, white);
-  --color-panel: color-mix(in srgb, var(--brand-primary) 6%, white);
+  --color-tint: var(--brand-tint);
+  --color-panel: var(--brand-panel);
   --color-line: #dde2e0;
   --color-muted: #4c5856;
   --color-danger: #9c2f14;

@@ -10,7 +10,7 @@ export const design: PostDesign = {
     { id: 'headline', label: 'Headline', type: 'text', maxLength: 60 },
     { id: 'small', label: 'Smaller text', type: 'text', maxLength: 60 },
   ],
-  Look({ size, width, height, brand, values }) {
+  Look({ size, width, height, brand, values, places }) {
     const wide = size === 'wide'
     const pad = wide ? 52 : 64
     const panelWidth = wide ? 600 : width
@@ -18,7 +18,7 @@ export const design: PostDesign = {
     const textWidth = panelWidth - pad * 2
     return (
       <div style={{ display: 'flex', flexDirection: wide ? 'row-reverse' : 'column', width, height, fontFamily: brand.font }}>
-        <Photo src={values.photo} width={wide ? width - panelWidth : width} height={wide ? height : height - panelHeight} />
+        <Photo id="photo" values={values} places={places} width={wide ? width - panelWidth : width} height={wide ? height : height - panelHeight} />
         <div
           style={{
             display: 'flex',
