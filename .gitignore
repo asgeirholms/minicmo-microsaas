@@ -1,0 +1,11 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env*
+!.env.example
+/test-results/
+/output/
+
+# Private source material. Never commit: holds client brand instructions.
+Old Aistudio tools/

@@ -1,0 +1,39 @@
+import { FitText, Photo, type PostDesign } from '@/lib/design'
+
+export const headline: PostDesign = {
+  id: 'headline',
+  name: 'Headline',
+  sizes: ['square', 'portrait', 'story', 'wide'],
+  fields: [
+    { id: 'photo', label: 'Photo', type: 'photo' },
+    { id: 'headline', label: 'Headline', type: 'text', maxLength: 60 },
+    { id: 'small', label: 'Smaller text', type: 'text', maxLength: 60 },
+  ],
+  Look({ size, width, height, brand, values }) {
+    const wide = size === 'wide'
+    const pad = wide ? 52 : 64
+    const panelWidth = wide ? 600 : width
+    const panelHeight = wide ? height : size === 'story' ? 640 : 400
+    const textWidth = panelWidth - pad * 2
+    return (
+      <div style={{ display: 'flex', flexDirection: wide ? 'row-reverse' : 'column', width, height, fontFamily: brand.font }}>
+        <Photo src={values.photo} width={wide ? width - panelWidth : width} height={wide ? height : height - panelHeight} />
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: size === 'story' ? 'flex-start' : 'center',
+            width: panelWidth,
+            height: panelHeight,
+            padding: pad,
+            background: brand.colors.primary,
+          }}
+        >
+          <FitText text={values.headline} color={brand.colors.paper} width={textWidth} height={wide ? 360 : 190} max={size === 'story' ? 110 : 92} min={40} weight={700} />
+          <div style={{ display: 'flex', height: 22 }} />
+          <FitText text={values.small} color={brand.colors.soft} width={textWidth} height={wide ? 124 : 64} max={42} min={26} weight={600} />
+        </div>
+      </div>
+    )
+  },
+}
