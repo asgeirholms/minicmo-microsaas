@@ -1,0 +1,11 @@
+.image-test { max-width: 1240px; margin: 0 auto; padding: 32px 20px 64px; }
+.image-test h1 { margin: 0 0 20px; font-size: 40px; line-height: 1.1; letter-spacing: -0.02em; }
+.image-test h2 { margin: 40px 0 14px; font-size: 24px; }
+.image-test nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.image-test nav a { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #c4cac8; border-radius: 10px; color: #14201f; font-weight: 600; text-decoration: none; }
+.image-test nav a[aria-current] { background: #0e4a4f; border-color: #0e4a4f; color: #fff; }
+.image-test .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; align-items: start; }
+.image-test figure { margin: 0; }
+.image-test figure img { display: block; max-width: 100%; max-height: 460px; width: auto; height: auto; }
+.image-test figcaption { margin-top: 8px; font-size: 15px; color: #4c5856; }
+.image-test .offscreen { position: fixed; left: -10000px; top: 0; }

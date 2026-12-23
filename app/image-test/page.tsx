@@ -2,15 +2,18 @@ import { postDesigns } from '@/designs/posts'
 import { getBrand } from '@/lib/brand'
 import { textIds, texts, type TextId } from '@/lib/samples'
 import { sizeIds, sizes } from '@/lib/sizes'
+import { notFound } from 'next/navigation'
 import { Capture } from './capture'
+import './image-test.css'
 
 const names: Record<TextId, string> = { short: 'Short text', long: 'Longest text', icelandic: 'Icelandic' }
 
 export default async function ImageTest({ searchParams }: { searchParams: Promise<{ text?: string; compare?: string }> }) {
+  if (process.env.IMAGE_TEST !== 'on') notFound()
   const query = await searchParams
   const text: TextId = query.text && Object.hasOwn(texts, query.text) ? (query.text as TextId) : 'short'
   return (
-    <main>
+    <main className="image-test">
       <h1>16 sample posts</h1>
       <nav aria-label="Text length">
         {textIds.map((id) => (

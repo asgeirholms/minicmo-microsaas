@@ -11,7 +11,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "fonts": "node scripts/font-metrics.mjs",
-    "test:images": "node scripts/image-test.mjs"
+    "test:browser": "node tests/browser/site.mjs",
+    "test:images": "node scripts/image-test.mjs",
+    "db:migrate": "node scripts/migrate.mjs",
+    "db:start": "docker compose up -d --wait",
+    "db:generate": "drizzle-kit generate --config drizzle.pg.config.ts && drizzle-kit generate --config drizzle.mysql.config.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",

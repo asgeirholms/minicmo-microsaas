@@ -6,8 +6,9 @@ import { renderPost } from '@/lib/render-post'
 import { texts } from '@/lib/samples'
 import { sizes, type SizeId } from '@/lib/sizes'
 
-// Step 1 only: draws the sample texts, never anything a visitor sends.
+// For testing designs. Draws the sample texts, never anything a visitor sends, and only when IMAGE_TEST is on.
 export async function GET(request: Request, { params }: { params: Promise<{ design: string; size: string }> }) {
+  if (process.env.IMAGE_TEST !== 'on') return new Response('Not found', { status: 404 })
   const { design: designId, size } = await params
   const design = postDesigns.find((d) => d.id === designId)
   const text = new URL(request.url).searchParams.get('text') ?? 'short'

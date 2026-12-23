@@ -4,9 +4,13 @@ import type { SizeId } from './sizes'
 
 export type Brand = {
   name: string
+  website: string
   font: string
   logo: string
   colors: { primary: string; accent: string; soft: string; ink: string; paper: string }
+  colorNames: { primary: string; accent: string; soft: string; ink: string; paper: string }
+  voice: { about: string; tone: string[]; do: string[]; avoid: string[] }
+  source: string
 }
 
 export type Field =

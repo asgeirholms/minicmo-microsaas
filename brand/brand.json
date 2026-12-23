@@ -1,5 +1,36 @@
 {
   "name": "Brekka Coffee",
-  "colors": { "primary": "#0E4A4F", "accent": "#FF7A59", "soft": "#F6C9A8", "ink": "#14201F", "paper": "#FFFFFF" },
-  "font": "Figtree"
+  "website": "brekkacoffee.example",
+  "font": "Figtree",
+  "colors": {
+    "primary": "#0E4A4F",
+    "accent": "#FF7A59",
+    "soft": "#F6C9A8",
+    "ink": "#14201F",
+    "paper": "#FFFFFF"
+  },
+  "colorNames": {
+    "primary": "Fjord",
+    "accent": "Coral",
+    "soft": "Sand",
+    "ink": "Ink",
+    "paper": "White"
+  },
+  "voice": {
+    "about": "A small coffee roastery that sells beans and runs tastings.",
+    "tone": [
+      "Warm",
+      "Plain",
+      "A little playful"
+    ],
+    "do": [
+      "Say what is new and why it is good",
+      "Use short sentences"
+    ],
+    "avoid": [
+      "Big promises",
+      "Coffee jargon without an explanation"
+    ]
+  },
+  "source": "Sample brand"
 }
