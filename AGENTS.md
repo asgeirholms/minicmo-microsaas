@@ -1,17 +1,35 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# Instructions for AI code builders
 
-## This is NOT the Next.js you know
+This is a template for one company's private toolbox site. The person you help may not be a developer, so use plain
+words, do one step at a time, and show the result.
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+**When someone says "let's get started", follow `.claude/skills/get-started/SKILL.md`.**
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+| They ask for | Follow |
+|---|---|
+| Setting up, or going online | `.claude/skills/get-started/SKILL.md` |
+| New logo, colours, fonts or voice | `.claude/skills/refresh-brand/SKILL.md` |
+| A new post design | `.claude/skills/new-design/SKILL.md` |
+| A new scene for Product photos | `.claude/skills/new-scene/SKILL.md` |
+| A new tool | `.claude/skills/new-tool/SKILL.md` |
 
-<!-- END:nextjs-agent-rules -->
+## What to change, and what to leave
 
-<!-- BEGIN:nextjs-agent-upgrade -->
+- Change freely: `brand/`, `designs/`, `scenes/`, `tools/` and the pages of each tool.
+- Leave alone unless asked: sign-in, `lib/db/`, `lib/access.ts`, `lib/session.ts` and `lib/ai-limit.ts`.
 
-## Next.js upgrade reminders
+## Rules that keep the site safe
 
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+1. Every page and server action starts with `requirePerson`, `requireTool` or `requireAdmin`. Every API route starts
+   with `requireToolApi`. A layout does not protect the pages inside it. `tests/protected.test.ts` checks this.
+2. Keys live in environment settings. Never write one in the code, print one, or ask for one in the chat.
+3. Every AI call goes through `withAiLimit` in `lib/ai-limit.ts`, after the input is checked.
+4. The database code must work on Postgres and MySQL. Change both `lib/db/schema.pg.ts` and `lib/db/schema.mysql.ts`,
+   then run `pnpm db:generate`. Do not use `returning` or `onConflict`.
+5. Use nothing that works on only one host. The site must run with `pnpm build` and `pnpm start`.
+6. The server never opens a web address that a visitor sends.
 
-<!-- END:nextjs-agent-upgrade -->
+## Before you say it is done
+
+Run `pnpm typecheck`, `pnpm test` and `pnpm build`. Then open the page and look at it, on a wide screen and at phone
+width. Tests need `pnpm db:start`.
