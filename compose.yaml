@@ -1,0 +1,19 @@
+# Databases for working and testing on your own computer. Only this computer can reach them.
+name: toolbox
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment: { POSTGRES_PASSWORD: local, POSTGRES_DB: toolbox }
+    ports: ['127.0.0.1:5544:5432']
+    volumes: ['postgres:/var/lib/postgresql/data']
+  mysql:
+    image: mysql:8.0
+    environment: { MYSQL_ROOT_PASSWORD: local, MYSQL_DATABASE: toolbox }
+    ports: ['127.0.0.1:5545:3306']
+    volumes: ['mysql:/var/lib/mysql']
+  mariadb:
+    image: mariadb:11.4
+    environment: { MARIADB_ROOT_PASSWORD: local, MARIADB_DATABASE: toolbox }
+    ports: ['127.0.0.1:5546:3306']
+    volumes: ['mariadb:/var/lib/mysql']
+volumes: { postgres: {}, mysql: {}, mariadb: {} }
