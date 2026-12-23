@@ -21,7 +21,10 @@ export type Field =
 export type LookProps = { size: SizeId; width: number; height: number; brand: Brand; values: Record<string, string> }
 
 export type PostDesign = {
+  /** The same as the folder name. */
   id: string
+  /** Lower numbers come first. */
+  order?: number
   name: string
   fields: Field[]
   sizes: SizeId[]

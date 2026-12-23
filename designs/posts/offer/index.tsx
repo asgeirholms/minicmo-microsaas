@@ -1,7 +1,8 @@
 import { BrandMark, FitText, type PostDesign } from '@/lib/design'
 
-export const offer: PostDesign = {
+export const design: PostDesign = {
   id: 'offer',
+  order: 30,
   name: 'Weekly offer',
   sizes: ['square', 'portrait', 'story', 'wide'],
   fields: [

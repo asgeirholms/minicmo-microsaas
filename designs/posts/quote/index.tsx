@@ -1,7 +1,8 @@
 import { BrandMark, FitText, type PostDesign } from '@/lib/design'
 
-export const quote: PostDesign = {
+export const design: PostDesign = {
   id: 'quote',
+  order: 40,
   name: 'Team quote',
   sizes: ['square', 'portrait', 'story', 'wide'],
   fields: [

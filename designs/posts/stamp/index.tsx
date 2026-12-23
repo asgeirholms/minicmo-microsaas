@@ -1,8 +1,9 @@
 import { Photo, type PostDesign } from '@/lib/design'
 import { fitText, textWidth } from '@/lib/fit-text'
 
-export const stamp: PostDesign = {
+export const design: PostDesign = {
   id: 'stamp',
+  order: 20,
   name: 'Photo with stamp',
   sizes: ['square', 'portrait', 'story', 'wide'],
   fields: [

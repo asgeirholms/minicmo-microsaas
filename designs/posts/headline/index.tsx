@@ -1,7 +1,8 @@
 import { FitText, Photo, type PostDesign } from '@/lib/design'
 
-export const headline: PostDesign = {
+export const design: PostDesign = {
   id: 'headline',
+  order: 10,
   name: 'Headline',
   sizes: ['square', 'portrait', 'story', 'wide'],
   fields: [
