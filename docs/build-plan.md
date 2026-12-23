@@ -1,7 +1,8 @@
 # MINICMO Toolbox: build plan
 
 Status on 2026-12-23: all six steps are built and tested on the founder's computer.
-A test site with the made-up brand is online on Vercel with Neon. Real sign-in emails are not set up there yet.
+A test site with the made-up brand is online on Vercel with Neon. The founder signed in there
+from a real email, sent with Resend.
 What is left needs accounts, real devices or the founder. See "What is left" below.
 
 Read [concept.md](concept.md) for the vision and rules. See it as a picture: "The build plan" in the top row
@@ -24,7 +25,6 @@ Each step ends with something the founder can open and try. Do not start a step 
 
 | Step | Still to do | Who |
 |---|---|---|
-| 2 | Sign in from a real email, sent with Resend | Founder's accounts |
 | 3 | Make a post on a real phone, and in Safari | Founder's devices |
 | 4 | Paste the signature into Gmail, Outlook on the web and the Outlook desktop app | Founder's email |
 | 5 | One real post text and one real product photo, with a real Gemini key | Founder's key |
@@ -34,9 +34,10 @@ The package check (`pnpm audit`) lists one moderate problem, in `esbuild`'s deve
 Better Auth's `drizzle-kit`, and the site does not run that server.
 
 **Live test, Vercel with Neon (23 December 2026):** a temporary admin signed in on the test site, using a sign-in link made on the
-founder's computer, because email is not set up there. All four post sizes downloaded with the right pixel size, mostly in 1 to 4 seconds.
+founder's computer, because email was not set up there yet. All four post sizes downloaded with the right pixel size, mostly in 1 to 4 seconds.
 Saving the signature details worked, and every page opened. Of 24 more downloads, 3 failed at the same moment
-because the testing computer's network changed (`ERR_NETWORK_CHANGED`). Not tested there: real emails and the AI tools.
+because the testing computer's network changed (`ERR_NETWORK_CHANGED`). Later the same day the founder added
+the Resend settings and signed in from a real email. Not tested there: the AI tools.
 
 Also open: whether `docs/` is public, a read of the name and logo note in `NAME.md`, and publishing the template.
 
