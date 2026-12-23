@@ -36,6 +36,7 @@ Keep the keys that are there. Unknown keys are refused, so nothing private gets 
 |---|---|
 | `website` | Without `https://`, such as `example.com` |
 | `logo` | `logo.svg` or `logo.png`. Put the file in `brand/` and delete the old one |
+| `logoHasName` | `true` when the logo itself shows the company name, so the site does not write it again. Leave it out otherwise |
 | `colors.primary` | The main colour: buttons and big areas |
 | `colors.accent` | A strong second colour: stamps and offers |
 | `colors.soft` | A light, calm background |

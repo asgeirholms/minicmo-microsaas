@@ -249,7 +249,7 @@ async function test({ name, url, port, mail }, browser) {
     await annaPage.getByRole('button', { name: 'Remove Erik <b>Lund</b>' }).click()
     await annaPage.getByRole('button', { name: 'Yes, remove Erik <b>Lund</b>' }).click()
     await annaPage.getByText('was removed.').waitFor()
-    assert.equal(await annaPage.getByRole('row', { name: /erik@other/ }).count(), 0)
+    await annaPage.getByRole('row', { name: /erik@other/ }).waitFor({ state: 'detached' }) // the list follows a moment later
     await erikPage.goto(site)
     await erikPage.waitForURL('**/sign-in')
     step('a removed person is out at once')

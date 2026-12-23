@@ -12,8 +12,8 @@ if (!checked.brand) throw new Error(`Fix brand/brand.json, then run pnpm brand.\
 export const brandFile = checked.brand
 
 export async function getBrand(): Promise<Brand> {
-  const { name, website, font, logo, colors, colorNames, voice, source } = brandFile
+  const { name, website, font, logo, logoHasName, colors, colorNames, voice, source } = brandFile
   const file = await readFile(path.join(root, 'brand', logo))
   const type = logo === 'logo.svg' ? 'image/svg+xml' : 'image/png'
-  return { name, website, font, colors, colorNames, voice, source, logo: `data:${type};base64,${file.toString('base64')}` }
+  return { name, website, font, colors, colorNames, voice, source, logoHasName, logo: `data:${type};base64,${file.toString('base64')}` }
 }

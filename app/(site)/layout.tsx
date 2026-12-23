@@ -21,8 +21,8 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-x-7 gap-y-2 px-6 py-3">
           <Link href="/" className="flex min-h-11 items-center gap-2.5 text-lg font-bold text-ink no-underline">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={brand.logo} alt="" className="h-[30px] w-auto" />
-            {brand.name}
+            <img src={brand.logo} alt={brand.logoHasName ? brand.name : ''} className="h-[30px] w-auto" />
+            {!brand.logoHasName && brand.name}
           </Link>
           <Menu items={items} />
           <div className="flex items-center gap-3 text-[0.9375rem] text-muted">

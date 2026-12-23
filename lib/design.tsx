@@ -9,6 +9,7 @@ export type Brand = {
   website: string
   font: string
   logo: string
+  logoHasName?: boolean
   colors: { primary: string; accent: string; soft: string; ink: string; paper: string }
   colorNames: { primary: string; accent: string; soft: string; ink: string; paper: string }
   voice: { about: string; tone: string[]; do: string[]; avoid: string[] }
@@ -112,11 +113,13 @@ export function checkLetters(input: string) {
   return { text: text.replace(/ +/g, ' '), missing: [...missing] }
 }
 
-/** The logo and the name. Together they are never wider than `width`. */
+/** The logo, and the name unless the logo already shows it. Together they are never wider than `width`. */
 export function BrandMark({ brand, color, width }: { brand: Brand; color: string; width: number }) {
   const natural = logoSize(brand.logo)
-  const scale = Math.min(64 / natural.height, 180 / natural.width)
+  const scale = Math.min(64 / natural.height, (brand.logoHasName ? Math.min(width, 320) : 180) / natural.width)
   const logo = { width: Math.round(natural.width * scale), height: Math.round(natural.height * scale) }
+  // eslint-disable-next-line @next/next/no-img-element
+  if (brand.logoHasName) return <img src={brand.logo} alt="" width={logo.width} height={logo.height} />
   const nameWidth = Math.min(width - logo.width - 18, Math.ceil(textWidth(brand.name, 34, 700) * 1.03))
   return (
     <div style={{ display: 'flex', alignItems: 'center' }}>

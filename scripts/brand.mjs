@@ -68,11 +68,12 @@ function checkLogo(name, bytes) {
 }
 
 function checkColors({ colors, colorNames }) {
-  const pairs = [['paper', 'primary'], ['soft', 'primary'], ['ink', 'accent'], ['ink', 'soft'], ['primary', 'soft'], ['ink', 'paper']]
+  // The designs use the most readable text colour, so one that works on each background is enough.
+  const pairs = [['primary', ['ink', 'paper']], ['accent', ['ink', 'paper']], ['soft', ['ink', 'paper']], ['paper', ['ink']]]
   return pairs
-    .map(([text, back]) => ({ text, back, value: contrast(colors[text], colors[back]) }))
+    .map(([back, texts]) => ({ back, texts, value: Math.max(...texts.map((text) => contrast(colors[text], colors[back]))) }))
     .filter(({ value }) => value < 4.5)
-    .map(({ text, back, value }) => `${colorNames[text]} text (${text}) on ${colorNames[back]} (${back}) is hard to read: ${(Math.floor(value * 10) / 10).toFixed(1)}, and text needs 4.5.`)
+    .map(({ back, texts, value }) => `${texts.map((text) => `${colorNames[text]} (${text})`).join(' and ')} text on ${colorNames[back]} (${back}) is hard to read: ${(Math.floor(value * 10) / 10).toFixed(1)}, and text needs 4.5.`)
 }
 
 /** Everything that follows from the brand folder. Changes no files. */

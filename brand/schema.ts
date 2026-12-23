@@ -20,6 +20,7 @@ export const brandSchema = z.strictObject({
   name: text,
   website: text.regex(/^[^\s/]+\.[^\s/]+(\/\S*)?$/, 'Write the address without https://, such as example.com.'),
   logo: z.enum(['logo.svg', 'logo.png'], 'Use logo.svg or logo.png.'),
+  logoHasName: z.boolean().default(false), // true when the logo itself shows the company name
   font: z.string().regex(/^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)*$/i, 'Use only letters and numbers, and start every word with a letter. Write "Source Sans Three", not "Source Sans 3".'),
   // The first file wins when two files have the same letter.
   fontFiles: z.strictObject({ 400: fontFiles.optional(), 600: fontFiles.optional(), 700: fontFiles.optional() }).refine((files) => weights.some((w) => files[w]), 'Add font files for at least one weight: 400, 600 or 700.'),

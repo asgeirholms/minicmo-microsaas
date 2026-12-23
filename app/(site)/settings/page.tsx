@@ -24,8 +24,8 @@ export default async function SettingsPage() {
           <h2>Brand</h2>
           <div className="flex flex-wrap items-center gap-4 rounded-xl bg-white p-6 text-[1.75rem] leading-tight font-bold">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={brand.logo} alt="" className="max-h-[60px] max-w-full object-contain" />
-            {brand.name}
+            <img src={brand.logo} alt={brand.logoHasName ? brand.name : ''} className="max-h-[60px] max-w-full object-contain" />
+            {!brand.logoHasName && brand.name}
           </div>
           <ul className="flex flex-wrap gap-x-7 gap-y-4">
             {(Object.keys(brand.colors) as (keyof typeof brand.colors)[]).map((id) => (

@@ -98,8 +98,10 @@ describe('mistakes in the brand folder get a clear answer', () => {
 })
 
 it('warns about colours that are hard to read together', () => {
-  change({ colors: { ...sample.colors, primary: '#FFE27A' } })
-  expect(makeBrand(root).warnings.join('\n')).toContain('White text (paper) on Green (primary) is hard to read: 1.2')
+  change({ colors: { ...sample.colors, accent: '#D54005' } }) // white is readable on it, so black does not have to be
+  expect(makeBrand(root).warnings).toEqual([])
+  change({ colors: { ...sample.colors, primary: '#808080', ink: '#333333' } })
+  expect(makeBrand(root).warnings.join('\n')).toContain('Black (ink) and White (paper) text on Green (primary) is hard to read: 3.9')
 })
 
 it('uses the nearest weight when one is missing', () => {
