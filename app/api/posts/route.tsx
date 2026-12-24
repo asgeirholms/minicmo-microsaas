@@ -18,7 +18,7 @@ export async function POST(request: Request) {
     return refuse(400, 'Something went wrong. Reload the page and try again.')
   }
   const brand = await brandOf(person, String((body as { brand?: unknown } | null)?.brand))
-  if (!brand) return refuse(404, 'You cannot use this brand. Reload the page.')
+  if (!brand) return refuse(400, 'You cannot use this brand. Reload the page.')
   const { post, error } = checkPost(body, brand)
   if (!post) return refuse(400, error)
   const { design, size, values, places } = post

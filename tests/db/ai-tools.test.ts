@@ -8,10 +8,14 @@ import { aiStatus } from '@/lib/ai'
 import { aiUsedThisMonth } from '@/lib/ai-limit'
 import type { Person } from '@/lib/session'
 import { saveSettings } from '@/lib/settings'
+import { brand } from '../any-brand'
 
 const KEY = 'secret-test-key'
 let person: Person
-vi.mock('@/lib/session', () => ({ requireToolApi: async () => ({ person }) }))
+vi.mock('@/lib/session', () => ({
+  requireToolApi: async () => ({ person }),
+  brandOf: async (_: unknown, id: string) => (await import('@/lib/brand')).getBrand(id),
+}))
 
 // A pretend Google on this computer. Nothing here reaches the real service.
 let calls = 0
@@ -26,7 +30,7 @@ const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(
 const goodPhoto = parts([{ inlineData: { mimeType: 'image/jpeg', data: jpeg.toString('base64') } }])
 
 const post = (body: unknown) => new Request('https://toolbox.example.com/api', { method: 'POST', body: JSON.stringify(body) })
-const text = (change = {}) => postText(post({ news: 'Fresh roast on Saturday', places: ['Facebook'], ...change }))
+const text = (change = {}) => postText(post({ brand: brand.id, news: 'Fresh roast on Saturday', places: ['Facebook'], ...change }))
 const photo = (change = {}) => productPhoto(post({ photo: `data:image/jpeg;base64,${jpeg.toString('base64')}`, scene: 'kitchen', mood: 'warm', shape: 'square', ...change }))
 
 beforeAll(() => new Promise<void>((done) => void server.listen(0, '127.0.0.1', done)))
@@ -92,7 +96,7 @@ it('does not count calls that gave nothing', async () => {
 
 it('refuses wrong input before anything is counted or sent', async () => {
   const svg = `data:image/png;base64,${Buffer.from('<svg></svg>').toString('base64')}`
-  const wrong = [text({ news: '  ' }), text({ news: 'a'.repeat(1001) }), text({ places: [] }), text({ places: ['Elsewhere'] }), photo({ photo: svg }), photo({ photo: 'https://other.example/a.jpg' }), photo({ scene: 'nowhere' }), photo({ mood: 'constructor' }), photo({ shape: '1:1' })]
+  const wrong = [text({ news: '  ' }), text({ news: 'a'.repeat(1001) }), text({ places: [] }), text({ places: ['Elsewhere'] }), text({ brand: 'nope' }), text({ brand: undefined }), photo({ photo: svg }), photo({ photo: 'https://other.example/a.jpg' }), photo({ scene: 'nowhere' }), photo({ mood: 'constructor' }), photo({ shape: '1:1' })]
   for (const response of await Promise.all(wrong)) expect(response.status).toBe(400)
   expect((await photo({ photo: `data:image/jpeg;base64,${'A'.repeat(4_300_000)}` })).status).toBe(413)
   expect(calls).toBe(0)

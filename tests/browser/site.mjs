@@ -2,14 +2,16 @@
 // Needs: pnpm db:start && pnpm build. Uses its own "toolbox_browser" databases and pretend email and AI services.
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdirSync, readFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { chromium } from 'playwright'
 import sharp from 'sharp'
-import { fileName } from '../../app/(site)/social-post/file-name.ts'
+import { fileName } from '../../app/(site)/[brand]/social-post/file-name.ts'
 import { mysqlOptions } from '../../lib/db/mysql-options.mjs'
 
-const brand = JSON.parse(readFileSync('brand/brand.json', 'utf8'))
+// The tests must also pass after you change the brands. With more than one, this tests the first.
+const brandId = readdirSync('brands', { withFileTypes: true }).filter((f) => f.isDirectory()).map((f) => f.name).sort()[0]
+const brand = JSON.parse(readFileSync(`brands/${brandId}/brand.json`, 'utf8'))
 const NAME = 'toolbox_browser'
 const databases = [
   { name: 'postgres', url: `postgres://postgres:local@127.0.0.1:5544/${NAME}`, port: 3211, mail: 3221 },
@@ -107,14 +109,14 @@ async function test({ name, url, port, mail }, browser) {
       return link
     }
 
-    for (const path of ['/', '/staff', '/settings', '/social-post', '/post-text', '/signature', '/product-photo']) {
+    for (const path of ['/', '/staff', '/settings', ...['', '/social-post', '/post-text', '/signature', '/product-photo'].map((path) => `/${brandId}${path}`)]) {
       const res = await fetch(site + path, { redirect: 'manual' })
       assert.equal(res.status, 307, path)
       assert.equal(res.headers.get('location'), '/sign-in', path)
     }
-    for (const path of ['/dev-inbox', '/image-test', '/api/image-test/headline/square', '/api/auth/get-session']) assert.equal((await fetch(site + path)).status, 404, path)
+    for (const path of ['/brand-logo/nope.png', '/dev-inbox', '/image-test', '/api/image-test/headline/square', '/api/auth/get-session']) assert.equal((await fetch(site + path)).status, 404, path)
     for (const path of ['/api/posts', '/api/post-text', '/api/product-photo']) assert.equal((await fetch(site + path, { method: 'POST', body: '{}' })).status, 401, path)
-    const logo = await fetch(`${site}/brand-logo.png`)
+    const logo = await fetch(`${site}/brand-logo/${brandId}.png`)
     assert.equal(logo.headers.get('content-type'), 'image/png')
     step('strangers see only the sign-in page and the logo')
 
@@ -160,11 +162,11 @@ async function test({ name, url, port, mail }, browser) {
     await signIn(erikPage, 'erik@other.example')
     assert.equal(await erikPage.getByRole('link', { name: 'Staff', exact: true }).count(), 0)
     assert.equal(await erikPage.getByRole('link', { name: 'Settings' }).count(), 0)
-    for (const path of ['/staff', '/settings']) assert.equal((await erikPage.goto(site + path)).status(), 404, path)
+    for (const path of ['/staff', '/settings', '/nope', `/${brandId}/nope`]) assert.equal((await erikPage.goto(site + path)).status(), 404, path)
     step('invited staff sign in and are refused at Staff and Settings')
 
     // Staff use every tool.
-    await erikPage.goto(`${site}/social-post`)
+    await erikPage.goto(`${site}/${brandId}/social-post`)
     await erikPage.getByRole('button', { name: 'Download PNG' }).click()
     await erikPage.getByText('Choose a photo in').waitFor()
     await erikPage.locator('input[type=file]').setInputFiles('public/sample/photo.jpg')
@@ -184,7 +186,7 @@ async function test({ name, url, port, mail }, browser) {
     await erikPage.screenshot({ path: `output/browser/${name}-social-post.png`, fullPage: true })
     step('a post downloads in all four sizes')
 
-    await erikPage.goto(`${site}/signature`)
+    await erikPage.goto(`${site}/${brandId}/signature`)
     await erikPage.getByLabel('Name', { exact: true }).fill('Erik <b>Lund</b>')
     await erikPage.getByLabel('Job title').fill('Head roaster')
     await erikPage.getByRole('button', { name: 'Save my details' }).click()
@@ -203,20 +205,20 @@ async function test({ name, url, port, mail }, browser) {
     await annaPage.getByLabel(/Most AI results/).fill('2')
     await annaPage.getByRole('button', { name: 'Save' }).click()
     await annaPage.getByText('0 of 2 used this month').waitFor()
-    await erikPage.goto(`${site}/post-text`)
+    await erikPage.goto(`${site}/${brandId}/post-text`)
     await erikPage.getByLabel('What is the news?').fill('Fresh roast on Saturday')
     await erikPage.getByRole('button', { name: 'Write the text' }).click()
     await erikPage.getByRole('textbox', { name: 'Facebook text' }).waitFor()
     assert.equal(await erikPage.getByRole('textbox', { name: 'Facebook text' }).inputValue(), 'Text for Facebook')
     await erikPage.screenshot({ path: `output/browser/${name}-post-text.png`, fullPage: true })
-    await erikPage.goto(`${site}/product-photo`)
+    await erikPage.goto(`${site}/${brandId}/product-photo`)
     await erikPage.getByLabel('Photo of your product').setInputFiles('public/sample/photo.jpg')
     await erikPage.getByRole('button', { name: 'Create the photo' }).click()
     await erikPage.getByText('Your photo is ready.').waitFor()
     await erikPage.screenshot({ path: `output/browser/${name}-product-photo.png`, fullPage: true })
     await erikPage.reload()
     await erikPage.getByText('The AI limit for this month is reached.').waitFor()
-    const over = await erikPage.evaluate(async () => (await fetch('/api/post-text', { method: 'POST', body: JSON.stringify({ news: 'More', places: ['Facebook'] }) })).json())
+    const over = await erikPage.evaluate(async (brand) => (await fetch('/api/post-text', { method: 'POST', body: JSON.stringify({ brand, news: 'More', places: ['Facebook'] }) })).json(), brandId)
     assert.equal(over.code, 'limit')
     assert.equal(aiCalls, 2)
     // Signed out halfway: the work stays on the page.
@@ -225,7 +227,7 @@ async function test({ name, url, port, mail }, browser) {
     await annaPage.getByText('2 of 50 used').waitFor()
     const maja = await open()
     await signIn(maja, 'anna@brekkacoffee.example')
-    await maja.goto(`${site}/post-text`)
+    await maja.goto(`${site}/${brandId}/post-text`)
     await maja.getByLabel('What is the news?').fill('Keep me')
     await maja.context().clearCookies()
     await maja.getByRole('button', { name: 'Write the text' }).click()
@@ -237,7 +239,7 @@ async function test({ name, url, port, mail }, browser) {
     await annaPage.getByRole('checkbox', { name: /Post text/ }).uncheck()
     await annaPage.getByText('Saved').waitFor()
     await annaPage.screenshot({ path: `output/browser/${name}-settings.png`, fullPage: true })
-    assert.equal((await erikPage.goto(`${site}/post-text`)).status(), 404)
+    assert.equal((await erikPage.goto(`${site}/${brandId}/post-text`)).status(), 404)
     await erikPage.goto(site)
     assert.equal(await erikPage.getByRole('link', { name: /Post text/ }).count(), 0)
     await annaPage.getByRole('checkbox', { name: /Post text/ }).check()
@@ -254,7 +256,7 @@ async function test({ name, url, port, mail }, browser) {
     await erikPage.waitForURL('**/sign-in')
     step('a removed person is out at once')
 
-    for (const path of ['/', '/staff', '/settings', '/social-post', '/post-text', '/signature', '/product-photo']) {
+    for (const path of ['/', '/staff', '/settings', ...['', '/social-post', '/post-text', '/signature', '/product-photo'].map((path) => `/${brandId}${path}`)]) {
       await annaPage.setViewportSize({ width: 360, height: 740 })
       await annaPage.goto(site + path)
       assert.equal(await annaPage.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} is too wide on a phone`)

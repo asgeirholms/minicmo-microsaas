@@ -1,12 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import brandFile from '@/brand/brand.json'
 import { signatureDesigns } from '@/designs/signatures'
 import { siteUrl } from '@/lib/env'
 import { logoSize, signatureText } from '@/lib/signature'
+import { brand, svg } from './any-brand'
 
-const svg = (attributes: string) => `data:image/svg+xml;base64,${btoa(`<svg xmlns="http://www.w3.org/2000/svg" ${attributes}></svg>`)}`
-const brand = { ...brandFile, logo: svg('viewBox="0 0 30 30"') }
-const logoUrl = 'https://toolbox.example.com/brand-logo.png'
+const logoUrl = 'https://toolbox.example.com/brand-logo/brekka.png'
 const person = { name: 'Anna Berg', jobTitle: 'Marketing manager', phone: '+354 (555) 01-42', email: 'anna@brekkacoffee.example' }
 
 afterEach(() => vi.unstubAllEnvs())
@@ -59,7 +57,7 @@ describe.each(signatureDesigns)('$name', (design) => {
 
 it('puts the full logo address in the signature with a logo', () => {
   vi.stubEnv('SITE_URL', 'https://toolbox.example.com/')
-  const url = `${siteUrl()}/brand-logo.png`
+  const url = `${siteUrl()}/brand-logo/brekka.png`
   expect(signatureDesigns[0].html({ person, brand, logoUrl: url })).toContain(`src="${logoUrl}"`)
 })
 

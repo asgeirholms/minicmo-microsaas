@@ -13,6 +13,7 @@
     "test:unit": "node scripts/lists.mjs && vitest run --project unit",
     "brand": "node scripts/brand.mjs",
     "test:browser": "node tests/browser/site.mjs",
+    "test:brands": "node tests/browser/two-brands.mjs",
     "test:images": "node scripts/image-test.mjs",
     "db:migrate": "node scripts/migrate.mjs",
     "db:start": "docker compose up -d --wait",

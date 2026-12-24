@@ -1,16 +1,20 @@
 import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fileName } from '@/app/(site)/social-post/file-name'
+import { fileName } from '@/app/(site)/[brand]/social-post/file-name'
 import { MAX_REQUEST } from '@/app/api/posts/check'
 import { POST } from '@/app/api/posts/route'
 import { postDesigns } from '@/designs/posts'
-import metrics from '@/brand/font-metrics.json'
+import { forBrand } from '@/lib/for-brand'
 import { sampleValues } from '@/lib/samples'
 import { sizes, type SizeId } from '@/lib/sizes'
+import { brand, brands } from './any-brand'
 
 let refused: Response | undefined
-vi.mock('@/lib/session', () => ({ requireToolApi: async () => (refused ? { refused } : { person: {} }) }))
+vi.mock('@/lib/session', () => ({
+  requireToolApi: async () => (refused ? { refused } : { person: {} }),
+  brandOf: async (_: unknown, id: string) => (await import('@/lib/brand')).getBrand(id),
+}))
 
 const jpeg = `data:image/jpeg;base64,${readFileSync('public/sample/photo.jpg', 'base64')}`
 const realFetch = globalThis.fetch
@@ -30,18 +34,18 @@ afterEach(() => {
 
 const send = (body: unknown, headers = {}) => POST(new Request('https://toolbox.example.com/api/posts', { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) }))
 const place = { naturalWidth: 1600, naturalHeight: 1600, x: 0.2, y: 0.9, zoom: 1.5 }
-const headline = { design: 'headline', size: 'square', values: { photo: jpeg, headline: 'Hello', small: 'You' }, places: { photo: place } }
+const headline = { brand: brand.id, design: 'headline', size: 'square', values: { photo: jpeg, headline: 'Hello', small: 'You' }, places: { photo: place } }
 const withValues = (values: object) => ({ ...headline, values: { ...headline.values, ...values } })
 const withPlace = (change: object) => ({ ...headline, places: { photo: { ...place, ...change } } })
 
 describe('making a post', () => {
-  for (const design of postDesigns)
-    it(`makes ${design.name} in every size`, async () => {
+  for (const brand of brands) for (const design of forBrand(postDesigns, brand.id))
+    it(`makes ${design.name} for ${brand.name} in every size`, async () => {
       const photos = design.fields.filter((field) => field.type === 'photo')
       const values = { ...sampleValues(design, 'long'), ...Object.fromEntries(photos.map(({ id }) => [id, jpeg])) }
       const places = Object.fromEntries(photos.map(({ id }) => [id, place]))
       for (const size of design.sizes) {
-        const answer = await send({ design: design.id, size, values, places })
+        const answer = await send({ brand: brand.id, design: design.id, size, values, places })
         expect(answer.headers.get('content-type')).toBe('image/png')
         const { width, height } = await sharp(Buffer.from(await answer.arrayBuffer())).metadata()
         expect({ width, height }).toEqual({ width: sizes[size as SizeId].width, height: sizes[size as SizeId].height })
@@ -49,10 +53,10 @@ describe('making a post', () => {
     }, 30_000)
 
   it('draws every letter in the font, and leaves out the rest, without going online', async () => {
-    const letters = Object.keys(metrics[400]).map((code) => String.fromCodePoint(Number(code))).join('')
+    const letters = Object.keys(brand.letters[400]).map((code) => String.fromCodePoint(Number(code))).join('')
     const texts = [...(letters.match(/.{1,60}/gsu) ?? []), 'Kaffi ☕ αβγ 漢字 👩‍👩‍👧 1️⃣ ™ © x̂ x̀ \u202e\u0000 é', '😀😀']
     for (const text of texts) {
-      const answer = await send({ design: 'quote', size: 'wide', values: { quote: text, who: '' }, places: {} })
+      const answer = await send({ brand: brand.id, design: 'quote', size: 'wide', values: { quote: text, who: '' }, places: {} })
       expect(answer.status, text).toBe(200)
     }
   }, 60_000)
@@ -82,12 +86,15 @@ describe('refusing a post', () => {
   const bad: Record<string, unknown> = {
     'an unknown design': { ...headline, design: 'nope' },
     'a name every object has': { ...headline, design: 'constructor' },
+    'an unknown brand': { ...headline, brand: 'nope' },
+    'a brand name every object has': { ...headline, brand: 'constructor' },
+    'no brand': { ...headline, brand: undefined },
     'an unknown size': { ...headline, size: 'poster' },
     'an extra key': { ...headline, extra: 1 },
     'an extra field': withValues({ extra: 'x' }),
     'a missing field': { ...headline, values: { photo: jpeg, headline: 'Hello' } },
     'a text that is too long': withValues({ headline: 'a'.repeat(61) }),
-    'a choice that does not exist': { design: 'stamp', size: 'square', values: { photo: jpeg, stamp: 'New', corner: 'Middle' }, places: { photo: place } },
+    'a choice that does not exist': { brand: brand.id, design: 'stamp', size: 'square', values: { photo: jpeg, stamp: 'New', corner: 'Middle' }, places: { photo: place } },
     'a web address as photo': withValues({ photo: 'https://example.com/a.jpg' }),
     'a local address as photo': withValues({ photo: 'http://169.254.169.254/latest' }),
     'an SVG photo': withValues({ photo: 'data:image/svg+xml;base64,PHN2Zy8+' }),

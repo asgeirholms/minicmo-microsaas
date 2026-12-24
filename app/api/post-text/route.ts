@@ -19,6 +19,6 @@ export async function POST(request: Request) {
   if (wrong) return wrong
   const chosen = places.filter((place) => input.places.includes(place))
   const brand = await brandOf(person, input.brand)
-  if (!brand) return Response.json({ error: 'You cannot use this brand. Reload the page.' }, { status: 404 })
+  if (!brand) return Response.json({ error: 'You cannot use this brand. Reload the page.' }, { status: 400 })
   return answerWithAi(person, 'post-text', async () => Response.json({ texts: await askForTexts(rules(brand, chosen), prompt(input.news), chosen) }))
 }

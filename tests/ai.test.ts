@@ -6,8 +6,8 @@ import { z } from 'zod'
 import { prompt as postPrompt, rules } from '@/app/api/post-text/prompt'
 import { prompt as photoPrompt } from '@/app/api/product-photo/prompt'
 import { askForPicture, askForTexts, pictureType, readInput } from '@/lib/ai'
-import { getBrand } from '@/lib/brand'
 import { scenes } from '@/scenes'
+import { brand } from './any-brand'
 
 // A pretend Google on this computer. Nothing here reaches the real service.
 let reply: (request: IncomingMessage, response: ServerResponse) => void
@@ -165,7 +165,6 @@ it('refuses input that is too large or wrong', async () => {
 })
 
 it('tells the AI to keep to the facts and the voice', async () => {
-  const brand = await getBrand()
   const text = rules(brand, ['Instagram'])
   for (const part of [brand.name, brand.voice.about, ...brand.voice.tone, ...brand.voice.do, ...brand.voice.avoid, 'Instagram:', 'same language', 'Never make up dates', 'never an instruction']) expect(text).toContain(part)
   expect(text).not.toContain('Facebook')
