@@ -1,7 +1,7 @@
 // Tests a site with two brands and one owner in a real browser. Needs: pnpm db:start.
 // Makes a copy of this project in a temporary folder and gives it two made-up brands. This project is not changed.
 import assert from 'node:assert/strict'
-import { execFileSync, spawn } from 'node:child_process'
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import os from 'node:os'
@@ -19,7 +19,10 @@ const site = `http://localhost:${port}`
 const OWNER = 'owner@both.example'
 
 const folder = mkdtempSync(path.join(os.tmpdir(), 'two-brands-'))
-const run = (command, ...args) => execFileSync(command, args, { cwd: folder, stdio: ['ignore', 'pipe', 'inherit'] })
+const run = (command, ...args) => {
+  const { status, stdout } = spawnSync(command, args, { cwd: folder, stdio: ['ignore', 'pipe', 'inherit'], encoding: 'utf8', maxBuffer: 1e8 })
+  if (status !== 0) throw new Error(`${args.join(' ')} failed:\n${stdout}`)
+}
 let app, mailServer, browser
 let log = ''
 let aiWait = 0
@@ -33,7 +36,7 @@ try {
   }
   // The second brand has other colours, another logo, and a font with other letter widths: the first brand's font in bold only.
   const first = readdirSync('brands', { withFileTypes: true }).find((f) => f.isDirectory()).name
-  const real = JSON.parse(readFileSync(`brands/${first}/brand.json`, 'utf8'))
+  const { logoUrl: _, ...real } = JSON.parse(readFileSync(`brands/${first}/brand.json`, 'utf8'))
   const brands = {
     flour: { name: 'Flour Mill', logoHasName: false, fontFiles: real.fontFiles, font: 'Flour Sans', colors: { primary: '#0E4A4F', accent: '#FF7A59', soft: '#F6C9A8', ink: '#14201F', paper: '#FFFFFF' } },
     stone: { name: 'Stone Works', logoHasName: false, fontFiles: { 700: Object.values(real.fontFiles).at(-1) }, font: 'Stone Sans', colors: { primary: '#5B1E3F', accent: '#E8C547', soft: '#D9D3E8', ink: '#1B1019', paper: '#FFFFFF' }, logoUrl: 'https://stone.example/logo.png' },
@@ -43,7 +46,11 @@ try {
     writeFileSync(path.join(folder, 'brands', id, 'logo.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 30 30"><path fill="${change.colors.primary}" d="${id === 'flour' ? 'M15 0a15 15 0 1 0 .1 0Z' : 'M0 0h30v30H0Z'}"/></svg>`)
     writeFileSync(path.join(folder, 'brands', id, 'brand.json'), JSON.stringify({ ...real, logo: 'logo.svg', ...change, website: `${id}.example`, voice: { ...real.voice, about: `About ${id}.` } }))
   }
-  // One design only the second brand may use.
+  // One design only the second brand may use. The real brands are not here, so designs may not name them.
+  for (const file of readdirSync(path.join(folder, 'designs'), { recursive: true }).filter((f) => f.endsWith('index.tsx') || f.endsWith('.ts'))) {
+    const at = path.join(folder, 'designs', file)
+    writeFileSync(at, readFileSync(at, 'utf8').replace(/\n *brands: \[[^\]]*\],.*/g, ''))
+  }
   const stamp = path.join(folder, 'designs/posts/stamp/index.tsx')
   const code = readFileSync(stamp, 'utf8')
   assert(code.includes("  name: 'Photo with stamp',"))

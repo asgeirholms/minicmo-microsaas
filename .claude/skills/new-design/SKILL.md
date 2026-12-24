@@ -49,9 +49,9 @@ export const design: PostDesign = {
       <div style={{ display: 'flex', flexDirection: wide ? 'row' : 'column', width, height, background: brand.colors.soft, fontFamily: brand.font }}>
         <Photo id="photo" values={values} places={places} width={photoWidth} height={photoHeight} />
         <div style={{ display: 'flex', flexDirection: 'column', padding: pad }}>
-          <FitText text={values.title} color={ink} width={inner} height={220} max={96} min={36} weight={700} />
+          <FitText brand={brand} text={values.title} color={ink} width={inner} height={220} max={96} min={36} weight={700} />
           <div style={{ display: 'flex', height: 24 }} />
-          <FitText text={values.when} color={ink} width={inner} height={64} max={44} min={24} weight={600} />
+          <FitText brand={brand} text={values.when} color={ink} width={inner} height={64} max={44} min={24} weight={600} />
           <div style={{ display: 'flex', height: 36 }} />
           <BrandMark brand={brand} color={ink} width={inner} />
         </div>
@@ -78,7 +78,7 @@ The export understands only a small part of CSS. What it does not know, it ignor
 - Fixed sizes in pixels, worked out from `size`, `width` and `height`. No `%`, `vw`, `rem` or media queries.
 - To lay things on top of each other, use `position: 'absolute'` inside a `position: 'relative'` box.
 - `Look` is a plain function of its props. No hooks, no dates, no random numbers.
-- Put text that staff write in `<FitText>`. Its box must have room for the longest text at the `min` size.
+- Put text that staff write in `<FitText brand={brand} ...>`. Its box must have room for the longest text at the `min` size.
   Keep `min` at 24 or more, so it can be read on a phone.
 - Story: keep text and logos out of the top 270 and bottom 270 pixels. The apps put their own buttons there.
   Photos and colours may fill the whole height.

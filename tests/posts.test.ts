@@ -34,7 +34,9 @@ afterEach(() => {
 
 const send = (body: unknown, headers = {}) => POST(new Request('https://toolbox.example.com/api/posts', { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) }))
 const place = { naturalWidth: 1600, naturalHeight: 1600, x: 0.2, y: 0.9, zoom: 1.5 }
-const headline = { brand: brand.id, design: 'headline', size: 'square', values: { photo: jpeg, headline: 'Hello', small: 'You' }, places: { photo: place } }
+// A sample design may be limited to one brand.
+const brandFor = (design: string) => (brands.find(({ id }) => forBrand(postDesigns, id).some((d) => d.id === design)) ?? brand)
+const headline = { brand: brandFor('headline').id, design: 'headline', size: 'square', values: { photo: jpeg, headline: 'Hello', small: 'You' }, places: { photo: place } }
 const withValues = (values: object) => ({ ...headline, values: { ...headline.values, ...values } })
 const withPlace = (change: object) => ({ ...headline, places: { photo: { ...place, ...change } } })
 
@@ -53,10 +55,10 @@ describe('making a post', () => {
     }, 30_000)
 
   it('draws every letter in the font, and leaves out the rest, without going online', async () => {
-    const letters = Object.keys(brand.letters[400]).map((code) => String.fromCodePoint(Number(code))).join('')
+    const letters = Object.keys(brandFor('quote').letters[400]).map((code) => String.fromCodePoint(Number(code))).join('')
     const texts = [...(letters.match(/.{1,60}/gsu) ?? []), 'Kaffi ☕ αβγ 漢字 👩‍👩‍👧 1️⃣ ™ © x̂ x̀ \u202e\u0000 é', '😀😀']
     for (const text of texts) {
-      const answer = await send({ brand: brand.id, design: 'quote', size: 'wide', values: { quote: text, who: '' }, places: {} })
+      const answer = await send({ brand: brandFor('quote').id, design: 'quote', size: 'wide', values: { quote: text, who: '' }, places: {} })
       expect(answer.status, text).toBe(200)
     }
   }, 60_000)
@@ -94,7 +96,7 @@ describe('refusing a post', () => {
     'an extra field': withValues({ extra: 'x' }),
     'a missing field': { ...headline, values: { photo: jpeg, headline: 'Hello' } },
     'a text that is too long': withValues({ headline: 'a'.repeat(61) }),
-    'a choice that does not exist': { brand: brand.id, design: 'stamp', size: 'square', values: { photo: jpeg, stamp: 'New', corner: 'Middle' }, places: { photo: place } },
+    'a choice that does not exist': { brand: brandFor('stamp').id, design: 'stamp', size: 'square', values: { photo: jpeg, stamp: 'New', corner: 'Middle' }, places: { photo: place } },
     'a web address as photo': withValues({ photo: 'https://example.com/a.jpg' }),
     'a local address as photo': withValues({ photo: 'http://169.254.169.254/latest' }),
     'an SVG photo': withValues({ photo: 'data:image/svg+xml;base64,PHN2Zy8+' }),

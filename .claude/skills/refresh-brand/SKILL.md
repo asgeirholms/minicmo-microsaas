@@ -17,7 +17,8 @@ the rest from it. Use plain words, and ask one question at a time.
   people work on both brands, because everyone on the site can use every brand. Otherwise make a second site.
 - **Several brands:** ask which one to change, and leave the others alone.
 
-If you rename or remove a folder, also change its name in the `brands` list of any design in `designs/`.
+If you rename or remove a folder, also change its name in the `brands` list of any design in `designs/`,
+and in the font licence link at the end of `README.md`.
 
 ## 1. Get the brand
 
@@ -48,7 +49,7 @@ Keep the keys that are there. Unknown keys are refused, so nothing private gets 
 | `website` | Without `https://`, such as `example.com` |
 | `logo` | `logo.svg` or `logo.png`. Put the file in the brand's folder and delete the old one |
 | `logoHasName` | `true` when the logo itself shows the company name, so the site does not write it again. Leave it out otherwise |
-| `logoUrl` | Usually left out. With several brands, signatures show a logo that loads from this site. If a brand must not be seen together with the others, write the `https://` address of its logo on its own website |
+| `logoUrl` | Usually left out. With several brands, signatures show a logo that loads from this site. If a brand must not be seen together with the others, write the `https://` address of its logo on its own website. It must be a PNG or JPG, because email programs do not show SVG |
 | `colors.primary` | The main colour: buttons and big areas |
 | `colors.accent` | A strong second colour: stamps and offers |
 | `colors.soft` | A light, calm background |
@@ -80,8 +81,8 @@ https://cdn.jsdelivr.net/npm/@fontsource/figtree/files/figtree-latin-ext-400-nor
 https://cdn.jsdelivr.net/npm/@fontsource/figtree/LICENSE
 ```
 
-Put the files and the licence in the brand's `fonts/` folder, and list the files in `fontFiles`. Then delete the old font files and
-their licence, and correct the font's name and licence link at the end of `README.md`.
+Put the files and the licence in the brand's `fonts/` folder, and list the files in `fontFiles`. Then delete the brand's old font
+files and their licence. The end of `README.md` names every font in the project with its licence, so correct that too.
 
 ## 4. Check it
 

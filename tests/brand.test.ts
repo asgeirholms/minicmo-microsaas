@@ -46,6 +46,8 @@ describe('mistakes in the brand folder get a clear answer', () => {
   it('a logo address that is not https', () => {
     change({ logoUrl: 'http://bakery.example/logo.png' })
     expect(errors()).toContain('logoUrl: Write a full address')
+    change({ logoUrl: 'https://bakery.example/logo.svg?v=2' })
+    expect(errors()).toContain('logoUrl: Use a PNG or JPG')
   })
   it('unknown keys', () => {
     change({ shareToken: 'abc' })
