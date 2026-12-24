@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* The colours come from brand.json in brands/, set in lib/look.ts. The fonts are in brand.css. */
+/* The colours come from brand.json in brands/, set in lib/look.ts. The fonts are in brand.css and (site)/brands.css. */
 @theme inline {
   --font-sans: var(--brand-font), sans-serif;
   --color-primary: var(--brand-primary);

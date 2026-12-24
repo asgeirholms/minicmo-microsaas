@@ -11,8 +11,8 @@ export function PostTextForm({ brandId, left, problem }: { brandId: string; left
   const [news, setNews] = useDraft('post-text/news', '')
   const [chosen, setChosen] = useDraft<Place[]>('post-text/places', [...places])
   const [texts, setTexts] = useDraft<Partial<Record<Place, string>>>(`post-text/texts/${brandId}`, {}) // each brand has its own voice
-  const [waiting, setWaiting] = useState(false)
-  const [error, setError] = useState('')
+  const [waiting, setWaiting] = useDraft(`post-text/waiting/${brandId}`, false)
+  const [error, setError] = useDraft(`post-text/error/${brandId}`, '')
   const [copied, setCopied] = useState<Place | null>(null)
   const written = places.filter((place) => texts[place] !== undefined)
 
@@ -85,7 +85,7 @@ export function PostTextForm({ brandId, left, problem }: { brandId: string; left
               value={texts[place]}
               onChange={(e) => {
                 setCopied(null)
-                setTexts({ ...texts, [place]: e.target.value })
+                setTexts((now) => ({ ...now, [place]: e.target.value }))
               }}
               className="input field-sizing-content min-h-36 resize-y"
             />

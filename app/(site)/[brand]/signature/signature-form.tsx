@@ -1,5 +1,6 @@
 'use client'
-import { useActionState, useMemo, useRef, useState } from 'react'
+import { useActionState, useEffect, useMemo, useRef, useState } from 'react'
+import { useDraft } from '@/components/drafts'
 import { WaitButton } from '@/components/wait-button'
 import { signatureDesigns } from '@/designs/signatures'
 import type { Brand } from '@/lib/design'
@@ -61,12 +62,17 @@ function Preview({ html }: { html: string }) {
 export function SignatureForm({ saved, signInEmail, brand, logoUrl, onThisComputer }: { saved: SignaturePerson; signInEmail: string; brand: Brand; logoUrl: string; onThisComputer: boolean }) {
   const designs = forBrand(signatureDesigns, brand.id)
   const save = useMemo(() => keepForm(saveDetails.bind(null, brand.id), () => ({ ok: false, message: notSaved })), [brand.id])
-  const [person, setPerson] = useState(saved)
-  const [designId, setDesignId] = useState(designs[0].id)
+  const [person, setPerson] = useDraft(`signature/details/${brand.id}`, saved)
+  const [designId, setDesignId] = useDraft(`signature/design/${brand.id}`, designs[0].id)
   const [copied, setCopied] = useState<boolean | null>(null)
   const [state, act, waiting] = useActionState(save, { ok: true, message: '' })
   const [edited, setEdited] = useState(false)
   const design = designs.find((d) => d.id === designId)!
+  useEffect(() => {
+    // Once they are saved, follow the saved details again. The name may change under another brand.
+    if ((['name', 'jobTitle', 'phone', 'email'] as const).every((id) => person[id].trim() === saved[id])) setPerson(undefined)
+    // Runs only when new saved details arrive, not while typing.
+  }, [saved])
   const html = design.html({ person, brand, logoUrl })
 
   const field = (id: 'name' | 'jobTitle' | 'phone' | 'email', label: string, maxLength: number, autoComplete: string) => (

@@ -112,18 +112,21 @@ describe('more than one brand', () => {
     const { errors, names, files } = second({ font: 'Other Font' })
     expect(errors).toEqual([])
     expect(names).toEqual(['Other', 'Test Bakery'])
-    expect(Object.keys(files)).toEqual(['brands/other/font-metrics.json', 'brands/test/font-metrics.json', 'app/brand.css'])
-    for (const text of ['"Other Font"', '"Test Font"', '../brands/other/fonts/', '../brands/test/fonts/']) expect(files['app/brand.css']).toContain(text)
+    expect(Object.keys(files)).toEqual(['brands/other/font-metrics.json', 'brands/test/font-metrics.json', 'app/brand.css', 'app/(site)/brands.css'])
+    for (const text of ['"Other Font"', '"Test Font"', '"../../brands/other/fonts/', '"../../brands/test/fonts/']) expect(files['app/(site)/brands.css']).toContain(text)
+    expect(files['app/brand.css']).not.toContain('font-face') // the sign-in page loads this one
   })
   it('lets brands share a font', () => {
     const { errors, files } = second({})
     expect(errors).toEqual([])
-    expect(files['app/brand.css']).not.toContain('brands/test/')
+    expect(files['app/(site)/brands.css']).toContain('brands/other/')
+    expect(files['app/(site)/brands.css']).not.toContain('brands/test/')
   })
   it('refuses one font name with two kinds of files, and says which brand', () => {
     const weights = Object.values(brandJson.fontFiles)
     if (weights.length < 2) return
     expect(second({ fontFiles: { 700: weights.at(-1) } }).errors.join()).toContain('test: font: other also uses "Test Font"')
+    expect(second({ font: 'test font', fontFiles: { 700: weights.at(-1) } }).errors.join()).toContain('test: font: other also uses')
   })
 })
 

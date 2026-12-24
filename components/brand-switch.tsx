@@ -9,7 +9,17 @@ export function BrandSwitch({ brands, current, toolIds }: { brands: { id: string
   const rest = toolIds.includes(tool) ? `/${tool}` : ''
   useEffect(() => {
     // So the next visit starts with the same brand. The server only uses it when the person may use that brand.
-    document.cookie = `brand=${current}; path=/; max-age=31536000; samesite=lax`
+    // Coming back to a tab counts too. Staff and Settings have no brand in their address, so they follow the tab in use.
+    const remember = () => {
+      if (!document.hidden) document.cookie = `brand=${current}; path=/; max-age=31536000; samesite=lax`
+    }
+    remember()
+    window.addEventListener('focus', remember)
+    document.addEventListener('visibilitychange', remember)
+    return () => {
+      window.removeEventListener('focus', remember)
+      document.removeEventListener('visibilitychange', remember)
+    }
   }, [current])
   return (
     <nav aria-label="Brand" className="border-b border-line bg-panel">

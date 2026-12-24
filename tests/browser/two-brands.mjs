@@ -22,6 +22,7 @@ const folder = mkdtempSync(path.join(os.tmpdir(), 'two-brands-'))
 const run = (command, ...args) => execFileSync(command, args, { cwd: folder, stdio: ['ignore', 'pipe', 'inherit'] })
 let app, mailServer, browser
 let log = ''
+let aiWait = 0
 try {
   const skip = new Set(['node_modules', '.next', '.git', '.vercel', 'output', 'brands', 'docs'])
   for (const name of readdirSync(here)) if (!skip.has(name) && !name.startsWith('.env')) cpSync(path.join(here, name), path.join(folder, name), { recursive: true })
@@ -69,6 +70,7 @@ try {
     res.setHeader('Content-Type', 'application/json')
     if (req.url === '/emails') return sent.push(data), res.end('{}')
     const name = Object.values(brands).find((b) => body.includes(`posts for ${b.name}.`))?.name
+    await new Promise((r) => setTimeout(r, aiWait))
     const wanted = data.generationConfig.responseJsonSchema.required
     res.end(JSON.stringify({ candidates: [{ content: { role: 'model', parts: [{ text: JSON.stringify(Object.fromEntries(wanted.map((place) => [place, `${name} says hello`]))) }] }, finishReason: 'STOP' }] }))
   }).listen(mail)
@@ -90,6 +92,9 @@ try {
 
   await page.goto(`${site}/sign-in`)
   assert.doesNotMatch(await page.content(), names)
+  const styles = await page.evaluate(async () => (await Promise.all([...document.querySelectorAll('link[rel=stylesheet]')].map(async (link) => (await fetch(link.href)).text()))).join())
+  assert(styles.length > 1000)
+  assert.doesNotMatch(styles, /Flour Sans|Stone Sans/)
   await shot('sign-in')
   await page.getByLabel('Work email').fill(OWNER)
   await page.getByRole('button', { name: 'Email me a sign-in link' }).click()
@@ -116,7 +121,7 @@ try {
   await shot('home-flour')
   await switchTo('Stone Works', '/stone')
   await page.getByText('Everything here already uses the Stone Works').waitFor()
-  await page.waitForFunction(() => document.title.includes('Stone Works'))
+  await page.waitForFunction(() => document.title === 'Stone Works toolbox')
   const stone = await look()
   assert.match(stone.font, /Stone Sans/)
   assert.equal(stone.primary, '#5B1E3F')
@@ -180,12 +185,38 @@ try {
   await write('stone')
   await switchTo('Flour Mill', '/flour/post-text')
   assert.equal(await page.getByRole('textbox', { name: 'Facebook text' }).inputValue(), 'Flour Mill says hello')
+  // An answer that arrives after switching away and back is shown.
+  aiWait = 2500
+  await page.getByRole('textbox', { name: 'Facebook text' }).fill('Old')
+  await page.getByRole('button', { name: 'Write the text' }).click()
+  await switchTo('Stone Works', '/stone/post-text')
+  await page.getByRole('button', { name: 'Write the text' }).waitFor()
+  await switchTo('Flour Mill', '/flour/post-text')
+  await page.getByRole('button', { name: 'Writing' }).waitFor()
+  await page.waitForFunction(() => document.querySelector('[aria-label="Facebook text"]').value === 'Flour Mill says hello')
+  await page.getByRole('button', { name: 'Write the text' }).waitFor()
+  aiWait = 0
   console.log('the AI writes in the voice of the brand that is open')
+
+  await page.getByRole('link', { name: 'Product photos' }).click()
+  await page.locator('input[type=file]').setInputFiles('public/sample/photo.jpg')
+  await page.getByRole('radio').nth(1).check()
+  await page.getByLabel('Mood').selectOption({ index: 1 })
+  await switchTo('Stone Works', '/stone/product-photo')
+  await page.getByText('photo.jpg').waitFor()
+  assert(await page.getByRole('radio').nth(1).isChecked())
+  assert.equal(await page.getByLabel('Mood').evaluate((list) => list.selectedIndex), 1)
+  await shot('product-photo-stone')
+  await switchTo('Flour Mill', '/flour/product-photo')
 
   await page.getByRole('link', { name: 'Signature' }).click()
   await page.getByLabel('Name', { exact: true }).fill('Lára Berg')
   await page.getByLabel('Email', { exact: true }).fill('hello@flour.example')
   await page.getByLabel('Job title').fill('Miller')
+  await switchTo('Stone Works', '/stone/signature')
+  await page.waitForFunction(() => document.querySelector('input[name=jobTitle]')?.value === '')
+  await switchTo('Flour Mill', '/flour/signature') // not saved yet, and still there
+  await page.waitForFunction(() => document.querySelector('input[name=jobTitle]')?.value === 'Miller')
   await page.getByRole('button', { name: 'Save my details' }).click()
   await page.getByText('Saved').waitFor()
   await switchTo('Stone Works', '/stone/signature')

@@ -1,6 +1,7 @@
 // Checks every brands/<name>/brand.json and makes the files that follow from them:
 //   brands/<name>/font-metrics.json  how wide each letter is, so text is measured the same way on the server and in every browser
-//   app/brand.css                    the fonts for the pages
+//   app/brand.css                    the font for every page, when there is one brand
+//   app/(site)/brands.css            the fonts for the pages behind sign-in, when there are more
 // Run it after every change in the brands folder: pnpm brand
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -140,8 +141,10 @@ export function makeBrand(root, id) {
 /** All brands together, and the files to write. Changes no files. */
 export function makeBrands(root) {
   const ids = readdirSync(path.join(root, 'brands'), { withFileTypes: true }).filter((f) => f.isDirectory()).map((f) => f.name).sort()
-  const [errors, warnings, names, files] = [[], [], [], {}]
-  const css = ['/* Made by "pnpm brand" from the brands folder. Do not edit. */']
+  const [errors, warnings, names] = [[], [], []]
+  /** @type {Record<string, string>} */
+  const files = {}
+  const css = []
   const fonts = new Map()
   if (!ids.length) errors.push('Add a brand: a folder in brands/ with a brand.json.')
   for (const id of ids) {
@@ -153,12 +156,19 @@ export function makeBrands(root) {
     names.push(made.brand.name)
     files[`brands/${id}/font-metrics.json`] = made.metrics
     // The browser knows a font only by its name, so one name must mean the same files in every brand.
-    const same = fonts.get(made.brand.font)
+    // Capitals make no difference to it.
+    const name = made.brand.font.toLowerCase()
+    const same = fonts.get(name)
     if (!same) css.push(...made.css)
     else if (same.metrics !== made.metrics) errors.push(own(`font: ${same.id} also uses "${made.brand.font}", but with other files. Use the same font files in both.`))
-    fonts.set(made.brand.font, same ?? { id, metrics: made.metrics })
+    fonts.set(name, same ?? { id, metrics: made.metrics })
   }
-  return { names, errors, warnings, files: { ...files, 'app/brand.css': `${css.join('\n')}\n` } }
+  // The sign-in page is open to everyone, so with several brands it may not list their fonts.
+  const sheet = (lines) => `${['/* Made by "pnpm brand" from the brands folder. Do not edit. */', ...lines].join('\n')}\n`
+  const one = ids.length === 1
+  files['app/brand.css'] = sheet(one ? css : [])
+  files['app/(site)/brands.css'] = sheet(one ? [] : css.map((line) => line.replace('url("../', 'url("../../')))
+  return { names, errors, warnings, files }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

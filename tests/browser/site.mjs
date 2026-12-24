@@ -235,7 +235,7 @@ async function test({ name, url, port, mail }, browser) {
     assert.equal(await maja.getByLabel('What is the news?').inputValue(), 'Keep me')
     step('AI tools work, and the monthly limit stops the third call')
 
-    await annaPage.getByRole('link', { name: 'Settings' }).click()
+    await annaPage.reload() // clears the "Saved" of the limit, so the next one belongs to the tool
     await annaPage.getByRole('checkbox', { name: /Post text/ }).uncheck()
     await annaPage.getByText('Saved').waitFor()
     await annaPage.screenshot({ path: `output/browser/${name}-settings.png`, fullPage: true })
