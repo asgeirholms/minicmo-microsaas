@@ -5,7 +5,7 @@ import { requestLink, type SignInState } from './actions'
 
 const start: SignInState = { step: 'ask', email: '' }
 
-export function SignInForm({ brandName, inbox }: { brandName: string; inbox: boolean }) {
+export function SignInForm({ siteName, inbox }: { siteName: string; inbox: boolean }) {
   const [state, act, waiting] = useActionState(requestLink, start)
   const [again, setAgain] = useState<SignInState | null>(null) // the answer the person went back from
   if (state.step === 'sent' && again !== state)
@@ -19,7 +19,7 @@ export function SignInForm({ brandName, inbox }: { brandName: string; inbox: boo
     )
   return (
     <form action={act} className="flex flex-col gap-5" noValidate>
-      <h1>Sign in to the {brandName} toolbox</h1>
+      <h1>Sign in to the {siteName}</h1>
       <p className="lead">Enter your work email. We send you a link, so there is no password to remember.</p>
       <label className="field">
         Work email

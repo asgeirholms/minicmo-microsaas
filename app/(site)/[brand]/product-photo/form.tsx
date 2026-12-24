@@ -1,6 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { useDraft } from '@/components/drafts'
 import { SignInLink, signedOut } from '@/components/signed-out'
 import { WaitButton } from '@/components/wait-button'
 import { shrinkPhoto } from '@/lib/photo-client'
@@ -11,7 +12,7 @@ type Props = { left: string; problem: string | null; scenes: Omit<Scene, 'prompt
 
 export function ProductPhotoForm({ left, problem, scenes }: Props) {
   const router = useRouter()
-  const [photos, setPhotos] = useState<Photos | null>(null)
+  const [photos, setPhotos] = useDraft<Photos | null>('product-photo/photos', null)
   const [mark, setMark] = useState(true)
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState('')

@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react'
-import metrics from '../brand/font-metrics.json'
-import { fitText, textWidth, type Fit } from './fit-text'
+import { fitText, textWidth, type Fit, type Letters } from './fit-text'
 import { logoSize } from './signature'
 import type { SizeId } from './sizes'
 
 export type Brand = {
+  /** The name of its folder in brands/. */
+  id: string
   name: string
   website: string
   font: string
@@ -14,6 +15,9 @@ export type Brand = {
   colorNames: { primary: string; accent: string; soft: string; ink: string; paper: string }
   voice: { about: string; tone: string[]; do: string[]; avoid: string[] }
   source: string
+  /** Where emails load the logo from, when that is not this site. */
+  logoUrl?: string
+  letters: Letters
 }
 
 export type Field =
@@ -41,6 +45,8 @@ export type PostDesign = {
   /** Lower numbers come first. */
   order?: number
   name: string
+  /** Only for these brands. Leave it out when every brand may use the design. */
+  brands?: string[]
   fields: Field[]
   sizes: SizeId[]
   Look: (props: LookProps) => ReactElement
@@ -103,11 +109,11 @@ export function Photo({ id, values, places, width, height }: Pick<LookProps, 'va
 const graphemes = new Intl.Segmenter()
 
 /** Splits a text into what the brand font can draw and what it cannot, such as emoji. Both the preview and the export draw only `text`. */
-export function checkLetters(input: string) {
+export function checkLetters(input: string, { letters }: Pick<Brand, 'letters'>) {
   let text = ''
   const missing = new Set<string>()
   for (const { segment } of graphemes.segment(input.normalize('NFC').replace(/\s+/g, ' '))) {
-    if ([...segment].every((char) => char.codePointAt(0)! in metrics[400])) text += segment
+    if ([...segment].every((char) => char.codePointAt(0)! in letters[400])) text += segment
     else missing.add(segment)
   }
   return { text: text.replace(/ +/g, ' '), missing: [...missing] }
@@ -120,12 +126,12 @@ export function BrandMark({ brand, color, width }: { brand: Brand; color: string
   const logo = { width: Math.round(natural.width * scale), height: Math.round(natural.height * scale) }
   // eslint-disable-next-line @next/next/no-img-element
   if (brand.logoHasName) return <img src={brand.logo} alt="" width={logo.width} height={logo.height} />
-  const nameWidth = Math.min(width - logo.width - 18, Math.ceil(textWidth(brand.name, 34, 700) * 1.03))
+  const nameWidth = Math.min(width - logo.width - 18, Math.ceil(textWidth(brand.name, 34, 700, brand) * 1.03))
   return (
     <div style={{ display: 'flex', alignItems: 'center' }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={brand.logo} alt="" width={logo.width} height={logo.height} style={{ marginRight: 18 }} />
-      <FitText text={brand.name} color={color} width={nameWidth} height={64} max={34} min={14} weight={700} />
+      <FitText brand={brand} text={brand.name} color={color} width={nameWidth} height={64} max={34} min={14} weight={700} />
     </div>
   )
 }

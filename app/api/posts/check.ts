@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { postDesigns } from '@/designs/posts'
-import { checkLetters, type PhotoPlace, type PostDesign } from '@/lib/design'
+import { checkLetters, type Brand, type PhotoPlace, type PostDesign } from '@/lib/design'
+import { forBrand } from '@/lib/for-brand'
 import type { SizeId } from '@/lib/sizes'
 
 /** Hosts such as Vercel refuse requests over 4.5 MB, so the page never sends more than this. */
@@ -47,6 +48,7 @@ function bodyFor(design: PostDesign) {
     field.type === 'text' ? z.string().refine((text) => text.length <= field.maxLength) : field.type === 'choice' ? z.enum(field.options) : z.string().max(MAX_PHOTO)
   return z
     .strictObject({
+      brand: z.string(), // checked before this, against what the person may use
       design: z.literal(design.id),
       size: z.enum(design.sizes),
       values: z.strictObject(Object.fromEntries(design.fields.map((field) => [field.id, value(field)]))),
@@ -63,8 +65,8 @@ function bodyFor(design: PostDesign) {
 type Post = { design: PostDesign; size: SizeId; values: Record<string, string>; places: Record<string, PhotoPlace> }
 
 /** Checks a request against the design's own fields. Photos must be in the request itself, so the server never fetches an address. */
-export function checkPost(body: unknown): { post: Post; error?: never } | { post?: never; error: string } {
-  const design = postDesigns.find(({ id }) => id === (body as { design?: unknown } | null)?.design)
+export function checkPost(body: unknown, brand: Brand): { post: Post; error?: never } | { post?: never; error: string } {
+  const design = forBrand(postDesigns, brand.id).find(({ id }) => id === (body as { design?: unknown } | null)?.design)
   if (!design) return { error: 'This design does not exist any more. Reload the page.' }
   const result = bodyFor(design).safeParse(body)
   if (!result.success) {
@@ -73,6 +75,6 @@ export function checkPost(body: unknown): { post: Post; error?: never } | { post
   }
   const { size, places } = result.data
   const values: Record<string, string> = { ...result.data.values }
-  for (const field of design.fields) if (field.type === 'text') values[field.id] = checkLetters(values[field.id]).text
+  for (const field of design.fields) if (field.type === 'text') values[field.id] = checkLetters(values[field.id], brand).text
   return { post: { design, size, values, places } }
 }

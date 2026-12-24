@@ -10,6 +10,8 @@ export type SignatureDesign = {
   /** Lower numbers come first. */
   order?: number
   name: string
+  /** Only for these brands. Leave it out when every brand may use the design. */
+  brands?: string[]
   /** Table-based HTML with inline styles. Pass everything a person typed through escapeHtml. */
   html: (p: { person: SignaturePerson; brand: Brand; logoUrl: string }) => string
 }
@@ -44,7 +46,7 @@ export function logoSize(logo: string) {
     const attribute = (name: string) => parseFloat(svg.match(new RegExp(`\\s${name}=["']([\\d.]+)`))?.[1] ?? '')
     ;[width, height] = box ? [box[2], box[3]] : [attribute('width'), attribute('height')]
   }
-  if (!(width > 0 && height > 0)) throw new Error('The logo has no size. Give brand/logo.svg a viewBox.')
+  if (!(width > 0 && height > 0)) throw new Error('The logo has no size. Give logo.svg a viewBox.')
   const scale = Math.min(72 / height, 180 / width)
   return { width: Math.round(width * scale), height: Math.round(height * scale) }
 }

@@ -5,7 +5,7 @@ import { nextCookies } from 'better-auth/next-js'
 import { magicLink } from 'better-auth/plugins'
 import { eq } from 'drizzle-orm'
 import { accessFor } from './access'
-import { getBrand } from './brand'
+import { siteName, siteTitle } from './brand'
 import { db, isMysql, t } from './db'
 import { buttonEmail, sendEmail } from './email'
 import { siteUrl } from './env'
@@ -53,11 +53,10 @@ function create() {
         expiresIn: LINK_MINUTES * 60,
         storeToken: 'hashed',
         sendMagicLink: async ({ email, token }) => {
-          const brand = await getBrand()
           // The link opens a page with a button. Email scanners open links, but they do not press buttons.
           await sendEmail(
-            buttonEmail(email, brand, {
-              subject: `Sign in to the ${brand.name} toolbox`,
+            buttonEmail(email, siteTitle, {
+              subject: `Sign in to the ${siteName}`,
               text: `Here is your sign-in link. It works once and expires in ${LINK_MINUTES} minutes. If you did not ask for it, ignore this email.`,
               button: 'Sign in',
               url: `${siteUrl()}/sign-in/confirm?token=${encodeURIComponent(token)}`,

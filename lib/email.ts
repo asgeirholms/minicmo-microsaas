@@ -27,12 +27,12 @@ export async function sendEmail(email: Email) {
 const escape = (text: string) => text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 /** One short email with one button. */
-export function buttonEmail(to: string, brand: { name: string; colors: { primary: string } }, content: { subject: string; text: string; button: string; url: string }): Email {
+export function buttonEmail(to: string, from: string, content: { subject: string; text: string; button: string; url: string }): Email {
   const { subject, text, button, url } = content
   return {
     to,
     subject,
-    text: `${text}\n\n${button}: ${url}\n\n${brand.name}`,
-    html: `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#1a1a1a;max-width:480px"><p>${escape(text)}</p><p><a href="${escape(url)}" style="font-weight:bold;color:#1a1a1a">${escape(button)}</a></p><p>${escape(brand.name)}</p></div>`,
+    text: `${text}\n\n${button}: ${url}\n\n${from}`,
+    html: `<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.5;color:#1a1a1a;max-width:480px"><p>${escape(text)}</p><p><a href="${escape(url)}" style="font-weight:bold;color:#1a1a1a">${escape(button)}</a></p><p>${escape(from)}</p></div>`,
   }
 }

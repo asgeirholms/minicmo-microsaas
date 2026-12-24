@@ -1,7 +1,7 @@
 'use server'
 import { revalidatePath } from 'next/cache'
 import { emailSchema, invite, removePerson, roleSchema } from '@/lib/access'
-import { getBrand } from '@/lib/brand'
+import { siteName, siteTitle } from '@/lib/brand'
 import { buttonEmail, sendEmail } from '@/lib/email'
 import { siteUrl } from '@/lib/env'
 import { requireAdmin } from '@/lib/session'
@@ -18,12 +18,11 @@ export async function invitePerson(_: InviteState, form: FormData): Promise<Invi
   if (!email.success || !role.success) return { ...same, ok: false, message: 'Enter an email address, such as name@company.com.' }
   if (!(await invite(email.data, role.data))) return { ...same, ok: false, message: `${email.data} already has access.` }
   revalidatePath('/staff')
-  const brand = await getBrand()
   try {
     await sendEmail(
-      buttonEmail(email.data, brand, {
-        subject: `You can now use the ${brand.name} toolbox`,
-        text: `You have been given access to the ${brand.name} toolbox. Open it and enter this email address (${email.data}) to get a sign-in link.`,
+      buttonEmail(email.data, siteTitle, {
+        subject: `You can now use the ${siteName}`,
+        text: `You have been given access to the ${siteName}. Open it and enter this email address (${email.data}) to get a sign-in link.`,
         button: 'Open the toolbox',
         url: `${siteUrl()}/sign-in`,
       }),

@@ -1,8 +1,10 @@
 'use client'
 import { useId, useState, type ReactNode } from 'react'
+import { useDraft } from '@/components/drafts'
 import { WaitButton } from '@/components/wait-button'
 import { postDesigns } from '@/designs/posts'
 import { checkLetters, type Brand, type Field, type PhotoPlace, type PostDesign } from '@/lib/design'
+import { forBrand } from '@/lib/for-brand'
 import { shrinkPhoto } from '@/lib/photo-client'
 import { sampleValues } from '@/lib/samples'
 import { sizes, type SizeId } from '@/lib/sizes'
@@ -27,15 +29,16 @@ const photoFields = (design: PostDesign) => design.fields.filter((field) => fiel
 const maxPhotoBytes = 3_000_000 / Math.max(1, ...postDesigns.map((design) => photoFields(design).length))
 
 export function Editor({ brand }: { brand: Brand }) {
-  const [designId, setDesignId] = useState(postDesigns[0].id)
-  const [wantedSize, setWantedSize] = useState<SizeId>('square')
-  const [filledIn, setFilledIn] = useState(samples)
-  const [photos, setPhotos] = useState<Record<string, Photo>>({})
-  const [spots, setSpots] = useState<Record<string, Spot>>({})
+  const [designId, setDesignId] = useDraft('social-post/design', postDesigns[0].id)
+  const [wantedSize, setWantedSize] = useDraft<SizeId>('social-post/size', 'square')
+  const [filledIn, setFilledIn] = useDraft('social-post/values', samples)
+  const [photos, setPhotos] = useDraft<Record<string, Photo>>('social-post/photos', {})
+  const [spots, setSpots] = useDraft<Record<string, Spot>>('social-post/spots', {})
   const [waiting, setWaiting] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
 
-  const design = postDesigns.find(({ id }) => id === designId)!
+  const designs = forBrand(postDesigns, brand.id)
+  const design = designs.find(({ id }) => id === designId) ?? designs[0]
   const size = design.sizes.includes(wantedSize) ? wantedSize : design.sizes[0]
   const spotKey = (field: string) => `${design.id}/${size}/${field}`
   const spotOf = (field: string) => spots[spotKey(field)] ?? middle
@@ -43,7 +46,7 @@ export function Editor({ brand }: { brand: Brand }) {
   const values = { ...filledIn[design.id] }
   const places: Record<string, PhotoPlace> = {}
   for (const field of design.fields) {
-    if (field.type === 'text') values[field.id] = checkLetters(values[field.id]).text
+    if (field.type === 'text') values[field.id] = checkLetters(values[field.id], brand).text
     const photo = field.type === 'photo' && photos[field.id]
     if (!photo) continue
     values[field.id] = photo.src
@@ -66,7 +69,7 @@ export function Editor({ brand }: { brand: Brand }) {
     setWaiting(true)
     setMessage(null)
     try {
-      setMessage(await makePicture({ design: design.id, size, values, places }, fileName(brand.name, design.id, size)))
+      setMessage(await makePicture({ brand: brand.id, design: design.id, size, values, places }, fileName(brand.name, design.id, size)))
     } catch {
       setMessage({ ok: false, text: 'Could not reach the site. Check your internet connection and try again.' })
     }
@@ -77,7 +80,7 @@ export function Editor({ brand }: { brand: Brand }) {
     <div className="grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:grid-rows-[auto_1fr]">
       <div className="flex min-w-0 flex-col gap-6">
         <Choices label="Design">
-          {postDesigns.map((option) => (
+          {designs.map((option) => (
             <Choice key={option.id} on={option === design} pick={() => setDesignId(option.id)} className="w-[calc(50%-4px)] max-w-44 flex-col p-3">
               <span className="flex h-24 items-center"><Thumbnail box={96} design={option} size={option.sizes[0]} brand={brand} values={samples[option.id]} /></span>
               {option.name}
@@ -91,7 +94,7 @@ export function Editor({ brand }: { brand: Brand }) {
           const key = `${design.id}/${field.id}`
           if (field.type === 'photo') return <PhotoInput key={key} label={field.label} photo={photos[field.id]} onPhoto={(photo) => setPhoto(field.id, photo)} />
           const value = filledIn[design.id][field.id]
-          if (field.type === 'text') return <TextInput key={key} field={field} value={value} sample={samples[design.id][field.id]} onText={(text) => fill(field.id, text)} />
+          if (field.type === 'text') return <TextInput key={key} brand={brand} field={field} value={value} sample={samples[design.id][field.id]} onText={(text) => fill(field.id, text)} />
           return (
             <Choices key={key} label={field.label}>
               {field.options.map((option) => <Choice key={option} on={option === value} pick={() => fill(field.id, option)}>{option}</Choice>)}
@@ -170,9 +173,9 @@ function Slider({ label, onValue, ...range }: { label: string; min: number; max:
   )
 }
 
-function TextInput({ field, value, sample, onText }: { field: Extract<Field, { type: 'text' }>; value: string; sample: string; onText: (text: string) => void }) {
+function TextInput({ brand, field, value, sample, onText }: { brand: Brand; field: Extract<Field, { type: 'text' }>; value: string; sample: string; onText: (text: string) => void }) {
   const id = useId()
-  const { missing } = checkLetters(value)
+  const { missing } = checkLetters(value, brand)
   const Input = field.maxLength > 80 ? 'textarea' : 'input'
   return (
     <div className="flex flex-col gap-1.5">

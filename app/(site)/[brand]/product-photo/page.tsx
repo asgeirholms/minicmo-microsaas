@@ -6,8 +6,8 @@ import { ProductPhotoForm } from './form'
 
 export const metadata: Metadata = { title: 'Product photos' }
 
-export default async function ProductPhoto() {
-  const person = await requireTool('product-photo')
+export default async function ProductPhoto({ params }: { params: Promise<{ brand: string }> }) {
+  const { person } = await requireTool('product-photo', (await params).brand)
   const status = await aiStatus(person.role)
   return (
     <>

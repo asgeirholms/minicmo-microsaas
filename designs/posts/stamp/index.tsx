@@ -15,8 +15,8 @@ export const design: PostDesign = {
   Look({ size, width, height, brand, values, places }) {
     const edge = size === 'wide' ? 40 : 56
     const top = size === 'story' ? 270 : edge // stories keep the top free for the app's own buttons
-    const fit = fitText(values.stamp, { width: width - edge * 2 - 88, height: 100, max: 84, min: 24, weight: 700 })
-    const stampWidth = Math.ceil(textWidth(fit.lines[0] ?? '', fit.size, 700) * 1.02) + 88
+    const fit = fitText(values.stamp, { brand, width: width - edge * 2 - 88, height: 100, max: 84, min: 24, weight: 700 })
+    const stampWidth = Math.ceil(textWidth(fit.lines[0] ?? '', fit.size, 700, brand) * 1.02) + 88
     return (
       <div style={{ display: 'flex', position: 'relative', width, height, fontFamily: brand.font }}>
         <Photo id="photo" values={values} places={places} width={width} height={height} />

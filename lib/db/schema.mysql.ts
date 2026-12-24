@@ -1,4 +1,4 @@
-import { boolean, datetime, index, int, mysqlTable, text, varchar } from 'drizzle-orm/mysql-core'
+import { boolean, datetime, index, int, mysqlTable, primaryKey, text, varchar } from 'drizzle-orm/mysql-core'
 
 // Keep this file and schema.pg.ts the same: same tables, same columns, same names.
 const id = (name = 'id') => varchar(name, { length: 36 })
@@ -54,6 +54,15 @@ export const verification = mysqlTable('verification', {
   createdAt: time('created_at').notNull(),
   updatedAt: time('updated_at').notNull(),
 }, (t) => [index('verification_identifier_idx').on(t.identifier)])
+
+/** Job title, phone and email in a person's signature, for each brand. */
+export const brandDetails = mysqlTable('brand_details', {
+  userId: id('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
+  brand: varchar('brand', { length: 40 }).notNull(),
+  jobTitle: varchar('job_title', { length: 100 }).notNull(),
+  phone: varchar('phone', { length: 40 }).notNull(),
+  email: varchar('email', { length: 255 }).notNull(),
+}, (t) => [primaryKey({ columns: [t.userId, t.brand] })])
 
 /** People who were removed. They stay out even when the whole email domain may sign in. */
 export const removed = mysqlTable('removed', {

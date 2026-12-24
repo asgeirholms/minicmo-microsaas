@@ -5,7 +5,7 @@ const config: NextConfig = {
   agentRules: false, // these two stop Next.js from writing in AGENTS.md
   experimental: { agentUpgrade: false },
   // The image export reads these files while running, so every host must get them.
-  outputFileTracingIncludes: { '/**': ['./brand/**/*', './public/sample/*'] },
+  outputFileTracingIncludes: { '/**': ['./brands/**/*', './public/sample/*'] },
   headers: async () => [
     {
       source: '/(.*)',

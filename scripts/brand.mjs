@@ -1,12 +1,12 @@
-// Checks brand/brand.json and makes the two files that follow from it:
-//   brand/font-metrics.json  how wide each letter is, so text is measured the same way on the server and in every browser
-//   app/brand.css            the fonts for the pages
-// Run it after every change in the brand folder: pnpm brand
+// Checks every brands/<name>/brand.json and makes the files that follow from them:
+//   brands/<name>/font-metrics.json  how wide each letter is, so text is measured the same way on the server and in every browser
+//   app/brand.css                    the fonts for the pages
+// Run it after every change in the brands folder: pnpm brand
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as opentype from 'opentype.js'
-import { checkBrand, fontList } from '../brand/schema.ts'
+import { checkBrand, fontList } from '../lib/brand-schema.ts'
 import { contrast } from '../lib/colors.ts'
 
 const parse = opentype.parse ?? opentype.default.parse
@@ -53,15 +53,15 @@ function unicodeRange(codes) {
   return ranges.map(([from, to]) => `U+${from.toString(16)}${to > from ? `-${to.toString(16)}` : ''}`).join(', ')
 }
 
-function checkLogo(name, bytes) {
+function checkLogo(name, at, bytes) {
   const errors = []
   const warnings = []
   if (name === 'logo.png') {
-    if (bytes.toString('latin1', 1, 4) !== 'PNG') errors.push('logo: brand/logo.png is not a PNG picture. Export it again as PNG.')
+    if (bytes.toString('latin1', 1, 4) !== 'PNG') errors.push(`logo: ${at} is not a PNG picture. Export it again as PNG.`)
   } else {
     const svg = bytes.toString('utf8')
-    if (!/<svg[\s>]/.test(svg)) errors.push('logo: brand/logo.svg is not an SVG picture. Export it again as SVG.')
-    else if (!/<svg[^>]*\sviewBox=/.test(svg)) errors.push('logo: brand/logo.svg has no viewBox, so its shape is unknown. Export it again as SVG.')
+    if (!/<svg[\s>]/.test(svg)) errors.push(`logo: ${at} is not an SVG picture. Export it again as SVG.`)
+    else if (!/<svg[^>]*\sviewBox=/.test(svg)) errors.push(`logo: ${at} has no viewBox, so its shape is unknown. Export it again as SVG.`)
     if (/<text[\s>]/.test(svg)) warnings.push('The logo has live text, which can show in the wrong font. Turn the text into shapes and export it again.')
   }
   if (bytes.length > 200_000) warnings.push(`The logo is ${Math.round(bytes.length / 1000)} KB and is part of every page. Make it smaller than 200 KB.`)
@@ -77,14 +77,15 @@ function checkColors({ colors, colorNames }) {
     .map(({ back, texts, value }) => `${texts.map((text) => `${colorNames[text]} (${text})`).join(' and ')} text on ${colorNames[back]} (${back}) is hard to read: ${(Math.floor(value * 10) / 10).toFixed(1)}, and text needs 4.5.`)
 }
 
-/** Everything that follows from the brand folder. Changes no files. */
-export function makeBrand(root) {
-  const folder = path.join(root, 'brand')
+/** Everything that follows from one brand's folder. Changes no files. */
+export function makeBrand(root, id) {
+  const at = `brands/${id}`
+  const folder = path.join(root, 'brands', id)
   let data
   try {
     data = JSON.parse(readFileSync(path.join(folder, 'brand.json'), 'utf8'))
   } catch (error) {
-    return { errors: [error.code === 'ENOENT' ? 'brand/brand.json is missing.' : `brand/brand.json has a typing mistake, often a missing or extra comma. ${error.message}`], warnings: [] }
+    return { errors: [error.code === 'ENOENT' ? `${at}/brand.json is missing.` : `${at}/brand.json has a typing mistake, often a missing or extra comma. ${error.message}`], warnings: [] }
   }
   const { brand, errors } = checkBrand(data)
   if (!brand) return { errors, warnings: [] }
@@ -93,12 +94,12 @@ export function makeBrand(root) {
   const read = (label, file) => {
     const { dir, base } = path.parse(path.join(folder, file))
     if (existsSync(dir) && readdirSync(dir).includes(base)) return readFileSync(path.join(dir, base))
-    errors.push(`${label}: brand/${file} is missing. Check the name, also small and capital letters.`)
+    errors.push(`${label}: ${at}/${file} is missing. Check the name, also small and capital letters.`)
   }
   const warnings = checkColors(brand)
   const logo = read('logo', brand.logo)
   if (logo) {
-    const found = checkLogo(brand.logo, logo)
+    const found = checkLogo(brand.logo, `${at}/${brand.logo}`, logo)
     errors.push(...found.errors)
     warnings.push(...found.warnings)
   }
@@ -110,19 +111,19 @@ export function makeBrand(root) {
     try {
       fonts.set(file, readFont(bytes))
     } catch (error) {
-      errors.push(`fontFiles: brand/${file}: ${error.message}`)
+      errors.push(`fontFiles: ${at}/${file}: ${error.message}`)
     }
   }
   if (errors.length) return { errors, warnings }
 
   const metrics = {}
-  const css = ['/* Made by "pnpm brand" from brand/brand.json. Do not edit. */']
+  const css = []
   for (const { weight, file } of fontList(brand)) {
     const known = (metrics[weight] ??= {})
     const added = Object.entries(fonts.get(file)).filter(([code]) => !(code in known))
     // Only letters the files before it do not have, so the pages pick the same file as the image export.
     const range = Object.keys(known).length ? ` unicode-range: ${unicodeRange(added.map(([code]) => Number(code)))};` : ''
-    if (added.length) css.push(`@font-face { font-family: "${brand.font}"; font-weight: ${weight}; font-display: swap; src: url("../brand/${file}");${range} }`)
+    if (added.length) css.push(`@font-face { font-family: "${brand.font}"; font-weight: ${weight}; font-display: swap; src: url("../${at}/${file}");${range} }`)
     Object.assign(known, Object.fromEntries(added))
   }
 
@@ -133,18 +134,42 @@ export function makeBrand(root) {
   if (missing(english).length) errors.push(`fontFiles: the font has no ${missing(english).join(' ')}. Add the file with the basic letters, often named "latin".`)
   else if (missing(brand.name).length) errors.push(`name: the font has no ${missing(brand.name).join(' ')}, so it cannot write the company name. Add a font file that has it, or change the name.`)
   for (const [name, text] of Object.entries(letters)) if (missing(text).length) warnings.push(`The font has no ${missing(text).join(' ')} (${name}). They will show in another font. Add a font file that has them, often named "latin-ext".`)
-  return { brand, errors, warnings, files: { 'brand/font-metrics.json': JSON.stringify(metrics), 'app/brand.css': `${css.join('\n')}\n` } }
+  return { brand, errors, warnings, css, metrics: JSON.stringify(metrics) }
+}
+
+/** All brands together, and the files to write. Changes no files. */
+export function makeBrands(root) {
+  const ids = readdirSync(path.join(root, 'brands'), { withFileTypes: true }).filter((f) => f.isDirectory()).map((f) => f.name).sort()
+  const [errors, warnings, names, files] = [[], [], [], {}]
+  const css = ['/* Made by "pnpm brand" from the brands folder. Do not edit. */']
+  const fonts = new Map()
+  if (!ids.length) errors.push('Add a brand: a folder in brands/ with a brand.json.')
+  for (const id of ids) {
+    const made = makeBrand(root, id)
+    const own = (text) => (ids.length > 1 ? `${id}: ${text}` : text)
+    errors.push(...made.errors.map(own))
+    warnings.push(...made.warnings.map(own))
+    if (made.errors.length) continue
+    names.push(made.brand.name)
+    files[`brands/${id}/font-metrics.json`] = made.metrics
+    // The browser knows a font only by its name, so one name must mean the same files in every brand.
+    const same = fonts.get(made.brand.font)
+    if (!same) css.push(...made.css)
+    else if (same.metrics !== made.metrics) errors.push(own(`font: ${same.id} also uses "${made.brand.font}", but with other files. Use the same font files in both.`))
+    fonts.set(made.brand.font, same ?? { id, metrics: made.metrics })
+  }
+  return { names, errors, warnings, files: { ...files, 'app/brand.css': `${css.join('\n')}\n` } }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
-  const { brand, errors, warnings, files } = makeBrand(root)
+  const { names, errors, warnings, files } = makeBrands(root)
   for (const warning of warnings) console.warn(`Check: ${warning}`)
   if (errors.length) {
     for (const error of errors) console.error(`Fix: ${error}`)
     process.exitCode = 1
   } else {
     for (const [file, text] of Object.entries(files)) writeFileSync(path.join(root, file), text)
-    console.log(`The ${brand.name} brand is ready. Restart pnpm dev if it is running.`)
+    console.log(`Ready: ${names.join(', ')}. Restart pnpm dev if it is running.`)
   }
 }

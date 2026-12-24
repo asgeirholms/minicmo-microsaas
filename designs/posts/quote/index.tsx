@@ -29,9 +29,9 @@ export const design: PostDesign = {
           fontFamily: brand.font,
         }}
       >
-        <FitText text={values.quote} color={ink} width={inner} height={wide ? 370 : story ? 1000 : height - 420} max={wide ? 84 : 124} min={36} weight={600} />
+        <FitText brand={brand} text={values.quote} color={ink} width={inner} height={wide ? 370 : story ? 1000 : height - 420} max={wide ? 84 : 124} min={36} weight={600} />
         <div style={{ display: 'flex', flexDirection: wide ? 'row' : 'column', justifyContent: 'space-between', width: inner }}>
-          <FitText text={values.who} color={readableOn(brand.colors.soft, [brand.colors.primary, brand.colors.ink, brand.colors.paper])} width={wide ? 700 : inner} height={76} max={44} min={28} weight={700} />
+          <FitText brand={brand} text={values.who} color={readableOn(brand.colors.soft, [brand.colors.primary, brand.colors.ink, brand.colors.paper])} width={wide ? 700 : inner} height={76} max={44} min={28} weight={700} />
           {!wide && <div style={{ display: 'flex', height: 28 }} />}
           <BrandMark brand={brand} color={ink} width={wide ? inner - 700 : inner} />
         </div>

@@ -1,13 +1,12 @@
 'use client'
-import { useActionState, useRef, useState } from 'react'
+import { useActionState, useMemo, useRef, useState } from 'react'
 import { WaitButton } from '@/components/wait-button'
 import { signatureDesigns } from '@/designs/signatures'
 import type { Brand } from '@/lib/design'
 import { keepForm, notSaved } from '@/lib/keep-form'
+import { forBrand } from '@/lib/for-brand'
 import { signatureText, type SignaturePerson } from '@/lib/signature'
 import { saveDetails } from './actions'
-
-const save = keepForm(saveDetails, () => ({ ok: false, message: notSaved }))
 
 async function copy(html: string, text: string) {
   if (window.ClipboardItem && navigator.clipboard?.write) {
@@ -59,21 +58,23 @@ function Preview({ html }: { html: string }) {
   )
 }
 
-export function SignatureForm({ saved, brand, logoUrl, onThisComputer }: { saved: SignaturePerson; brand: Brand; logoUrl: string; onThisComputer: boolean }) {
+export function SignatureForm({ saved, signInEmail, brand, logoUrl, onThisComputer }: { saved: SignaturePerson; signInEmail: string; brand: Brand; logoUrl: string; onThisComputer: boolean }) {
+  const designs = forBrand(signatureDesigns, brand.id)
+  const save = useMemo(() => keepForm(saveDetails.bind(null, brand.id), () => ({ ok: false, message: notSaved })), [brand.id])
   const [person, setPerson] = useState(saved)
-  const [designId, setDesignId] = useState(signatureDesigns[0].id)
+  const [designId, setDesignId] = useState(designs[0].id)
   const [copied, setCopied] = useState<boolean | null>(null)
   const [state, act, waiting] = useActionState(save, { ok: true, message: '' })
   const [edited, setEdited] = useState(false)
-  const design = signatureDesigns.find((d) => d.id === designId)!
+  const design = designs.find((d) => d.id === designId)!
   const html = design.html({ person, brand, logoUrl })
 
-  const field = (id: 'name' | 'jobTitle' | 'phone', label: string, maxLength: number, autoComplete: string) => (
+  const field = (id: 'name' | 'jobTitle' | 'phone' | 'email', label: string, maxLength: number, autoComplete: string) => (
     <label className="field">
       {label}
       <input
         name={id}
-        type={id === 'phone' ? 'tel' : 'text'}
+        type={id === 'phone' ? 'tel' : id === 'email' ? 'email' : 'text'}
         maxLength={maxLength}
         autoComplete={autoComplete}
         value={person[id]}
@@ -92,7 +93,7 @@ export function SignatureForm({ saved, brand, logoUrl, onThisComputer }: { saved
       <form action={act} onSubmit={() => setEdited(false)} noValidate className="flex min-w-0 flex-[1_1_320px] flex-col gap-5">
         <fieldset className="flex min-w-0 flex-wrap gap-2">
           <legend className="mb-2 text-[0.9375rem] font-semibold">Design</legend>
-          {signatureDesigns.map((d) => (
+          {designs.map((d) => (
             <button
               key={d.id}
               type="button"
@@ -111,8 +112,8 @@ export function SignatureForm({ saved, brand, logoUrl, onThisComputer }: { saved
         {field('jobTitle', 'Job title', 100, 'organization-title')}
         {field('phone', 'Phone', 40, 'tel')}
         <div className="flex flex-col gap-1.5">
-          <label className="field">Email<input type="email" readOnly value={person.email} aria-describedby="email-about" className="input bg-panel" /></label>
-          <p id="email-about" className="text-[0.9375rem] text-muted">You sign in with this email, so you cannot change it here.</p>
+          {field('email', 'Email', 255, 'email')}
+          <p className="text-[0.9375rem] text-muted">Shown in the signature. You still sign in with <span className="break-all">{signInEmail}</span>.</p>
         </div>
         <WaitButton className="btn-quiet min-h-12 self-start" waiting={waiting}>Save my details</WaitButton>
         <p role="status" className="font-semibold text-strong empty:hidden">{waiting ? 'Saving' : !edited && state.ok ? state.message : ''}</p>

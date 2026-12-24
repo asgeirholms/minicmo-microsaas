@@ -1,5 +1,6 @@
 import { postDesigns } from '@/designs/posts'
 import type { Brand } from '@/lib/design'
+import { forBrand } from '@/lib/for-brand'
 import { sampleValues } from '@/lib/samples'
 import type { ToolId } from '@/tools'
 
@@ -11,7 +12,7 @@ export function ToolArt({ tool, brand }: { tool: ToolId; brand: Brand }) {
   if (tool === 'social-post')
     return (
       <div className="flex h-[168px] flex-wrap justify-center gap-7 overflow-hidden">
-        {postDesigns.filter((design) => design.sizes.includes('square')).slice(0, 4).map(({ id, fields, Look }) => (
+        {forBrand(postDesigns, brand.id).filter((design) => design.sizes.includes('square')).slice(0, 4).map(({ id, fields, Look }) => (
           <div key={id} style={{ width: TILE, height: TILE, overflow: 'hidden' }}>
             <div style={{ width: 1080, height: 1080, transform: `scale(${TILE / 1080})`, transformOrigin: '0 0' }}>
               <Look size="square" width={1080} height={1080} brand={brand} values={sampleValues({ fields })} />

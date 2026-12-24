@@ -1,4 +1,4 @@
-import type { Place } from '@/app/(site)/post-text/places'
+import type { Place } from '@/app/(site)/[brand]/post-text/places'
 import type { Brand } from '@/lib/design'
 
 const styles: Record<Place, string> = {
@@ -7,7 +7,7 @@ const styles: Record<Place, string> = {
   LinkedIn: 'Three to five sentences. A little more formal. Say why it matters to the reader. No hashtags.',
 }
 
-export function rules({ name, voice }: Brand, places: Place[]) {
+export function rules({ name, voice }: Pick<Brand, 'name' | 'voice'>, places: Place[]) {
   return `You write social media posts for ${name}. ${voice.about}
 
 How ${name} sounds: ${voice.tone.join(', ')}.

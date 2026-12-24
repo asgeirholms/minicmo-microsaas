@@ -1,11 +1,11 @@
 import { renderPost } from '@/lib/render-post'
-import { requireToolApi } from '@/lib/session'
+import { brandOf, requireToolApi } from '@/lib/session'
 import { checkPost, MAX_REQUEST } from './check'
 
 export const maxDuration = 30
 
 export async function POST(request: Request) {
-  const { refused } = await requireToolApi(request, 'social-post')
+  const { person, refused } = await requireToolApi(request, 'social-post')
   if (refused) return refused
   const refuse = (status: number, error: string) => Response.json({ error }, { status })
 
@@ -17,12 +17,14 @@ export async function POST(request: Request) {
   } catch {
     return refuse(400, 'Something went wrong. Reload the page and try again.')
   }
-  const { post, error } = checkPost(body)
+  const brand = await brandOf(person, String((body as { brand?: unknown } | null)?.brand))
+  if (!brand) return refuse(404, 'You cannot use this brand. Reload the page.')
+  const { post, error } = checkPost(body, brand)
   if (!post) return refuse(400, error)
   const { design, size, values, places } = post
 
   try {
-    const image = await renderPost({ ...design, Look: (props) => <design.Look {...props} places={places} /> }, size, values)
+    const image = await renderPost(brand, { ...design, Look: (props) => <design.Look {...props} places={places} /> }, size, values)
     return new Response(await image.arrayBuffer(), { headers: { 'Content-Type': 'image/png', 'Cache-Control': 'private, no-store' } })
   } catch (problem) {
     console.error(`Could not draw the post ${design.id}, ${size}:`, problem)

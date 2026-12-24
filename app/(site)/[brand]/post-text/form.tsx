@@ -1,15 +1,16 @@
 'use client'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
+import { useDraft } from '@/components/drafts'
 import { SignInLink, signedOut } from '@/components/signed-out'
 import { WaitButton } from '@/components/wait-button'
 import { MAX_NEWS, places, type Place } from './places'
 
-export function PostTextForm({ left, problem }: { left: string; problem: string | null }) {
+export function PostTextForm({ brandId, left, problem }: { brandId: string; left: string; problem: string | null }) {
   const router = useRouter()
-  const [news, setNews] = useState('')
-  const [chosen, setChosen] = useState<Place[]>([...places])
-  const [texts, setTexts] = useState<Partial<Record<Place, string>>>({})
+  const [news, setNews] = useDraft('post-text/news', '')
+  const [chosen, setChosen] = useDraft<Place[]>('post-text/places', [...places])
+  const [texts, setTexts] = useDraft<Partial<Record<Place, string>>>(`post-text/texts/${brandId}`, {}) // each brand has its own voice
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState<Place | null>(null)
@@ -23,7 +24,7 @@ export function PostTextForm({ left, problem }: { left: string; problem: string 
     setCopied(null)
     setWaiting(true)
     try {
-      const response = await fetch('/api/post-text', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ news, places: chosen }) })
+      const response = await fetch('/api/post-text', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ brand: brandId, news, places: chosen }) })
       const answer = await response.json().catch(() => ({}))
       if (response.status === 401) setError(signedOut)
       else if (response.ok) setTexts((now) => ({ ...now, ...answer.texts }))
