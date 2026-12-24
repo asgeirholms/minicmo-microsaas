@@ -15,16 +15,22 @@ words, do one step at a time, and show the result.
 
 ## What to change, and what to leave
 
-- Change freely: `brand/`, `designs/`, `scenes/`, `tools/` and the pages of each tool.
+- Change freely: `brands/`, `designs/`, `scenes/`, `tools/` and the pages of each tool.
 - Leave alone unless asked: sign-in, `lib/db/`, `lib/access.ts`, `lib/session.ts` and `lib/ai-limit.ts`.
 
 Next.js changes often. Its guides for the installed version are in `node_modules/next/dist/docs/`.
 
+## One brand or several
+
+Each folder in `brands/` is one brand, and its name is the first part of the address: `/brekka/social-post`. With more
+than one, people switch at the top of the page. Everyone on the site can use every brand on it. When the brands have
+different staff, make one site for each.
+
 ## Rules that keep the site safe
 
-1. Every page and server action starts with `requirePerson`, `requireTool` or `requireAdmin`. Every API route starts
-   with `requireToolApi` and returns its `refused` answer. A layout does not protect the pages inside it.
-   `tests/protected.test.ts` checks this.
+1. Every page and server action starts with `requirePerson`, `requireBrand`, `requireTool` or `requireAdmin`. Every API
+   route starts with `requireToolApi` and returns its `refused` answer. If the request names a brand, get it with
+   `brandOf`. A layout does not protect the pages inside it. `tests/protected.test.ts` checks this.
 2. Keys live in environment settings. Never write one in the code, print one, or ask for one in the chat.
 3. Every AI call goes through `answerWithAi` in `lib/ai.ts`, after `readInput` has checked the input. It handles the key,
    the limits and the errors.

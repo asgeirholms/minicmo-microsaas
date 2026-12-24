@@ -47,8 +47,10 @@ Ask for a sign-in link, then open http://localhost:3000/dev-inbox. Emails stay t
 
 Say these to your AI code builder:
 
-- "Refresh the brand" changes the logo, colours, fonts and voice in `brand/`. By hand: edit `brand/brand.json`, then
-  run `pnpm brand`.
+- "Refresh the brand" changes the logo, colours, fonts and voice. By hand: edit `brands/<name>/brand.json`, then run
+  `pnpm brand`.
+- "Add another brand" is for one team with several brands. A switch at the top of the site changes everything to the
+  other brand. Everyone on the site can use every brand.
 - "Make a new design" adds a folder in `designs/posts/`. The form builds itself from the fields.
 - "Make a new scene" adds a folder in `scenes/` for Product photos.
 - "Make a new tool" adds a page and a menu item.
@@ -69,6 +71,7 @@ Vercel's free plan is for non-commercial use only, so a company needs a paid one
 ## What is stored
 
 - People: email, name, job title, phone and when they last signed in
+- For each brand: the job title, phone and email a person shows in that signature
 - Email addresses of people you removed, so they stay out
 - Which tools are on, and the monthly AI limit
 - For AI: who, which tool, when, and whether it worked
@@ -83,9 +86,10 @@ pnpm typecheck
 pnpm test           # needs pnpm db:start. Without Docker: pnpm test:unit
 pnpm build
 pnpm test:browser   # needs pnpm db:start, the build, and once: pnpm exec playwright install chromium
+pnpm test:brands    # the same needs. Tests a copy of the site with two made-up brands
 ```
 
 ## Licence
 
-The code is [MIT](LICENSE). The bundled font Figtree has its own [licence](brand/fonts/LICENSE-Figtree.txt). The MINICMO
+The code is [MIT](LICENSE). The bundled font Figtree has its own [licence](brands/brekka/fonts/LICENSE-Figtree.txt). The MINICMO
 name and logo are not part of the licence, see [NAME.md](NAME.md).

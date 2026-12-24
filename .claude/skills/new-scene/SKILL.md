@@ -17,7 +17,7 @@ A scene is one folder: `scenes/<id>/index.ts`. Staff pick it in Product photos. 
    - Do not name other brands, real people or places the company may not use.
 5. Set `preview` to a CSS background that hints at the scene, such as a gradient with a wall and a table.
 6. Run `pnpm lists`, then `pnpm typecheck`. Never edit `scenes/index.ts` by hand.
-7. Open `/product-photo` and check that the scene shows up and its name fits on a phone.
+7. Open Product photos and check that the scene shows up and its name fits on a phone.
 
 Creating a photo costs money and counts towards the monthly limit. Ask before you try the scene with a real photo.
 

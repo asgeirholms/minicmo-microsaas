@@ -1,12 +1,23 @@
 ---
 name: refresh-brand
-description: Put a company's brand into the toolbox, or update it - name, logo, colours, fonts and voice. Use when someone says "refresh the brand", has a new logo, colour or font, or changed the brand guide in MINICMO. The get-started skill uses it too.
+description: Put a company's brand into the toolbox, or update it - name, logo, colours, fonts and voice. Use when someone says "refresh the brand", has a new logo, colour or font, wants another brand on the site, or changed the brand guide in MINICMO. The get-started skill uses it too.
 ---
 
 # Refresh the brand
 
-Everything about the brand lives in the `brand` folder. `brand/brand.json` is the only file with settings, and
-`pnpm brand` makes the rest from it. Use plain words, and ask one question at a time.
+Each brand has its own folder: `brands/<name>/`. Its `brand.json` is the only file with settings, and `pnpm brand` makes
+the rest from it. Use plain words, and ask one question at a time.
+
+## Which folder
+
+- **First time:** rename `brands/brekka`, the sample, to the company's name: small letters, numbers and dashes. The name
+  shows in the site's address, so agree on it now. Renaming it later breaks the logo in signatures people already use,
+  and their saved job title, phone and email for that brand.
+- **Another brand:** copy a brand folder, give it a new name, and change everything in it. Do this only when the same
+  people work on both brands, because everyone on the site can use every brand. Otherwise make a second site.
+- **Several brands:** ask which one to change, and leave the others alone.
+
+If you rename or remove a folder, also change its name in the `brands` list of any design in `designs/`.
 
 ## 1. Get the brand
 
@@ -35,8 +46,9 @@ Keep the keys that are there. Unknown keys are refused, so nothing private gets 
 | Key | What to write |
 |---|---|
 | `website` | Without `https://`, such as `example.com` |
-| `logo` | `logo.svg` or `logo.png`. Put the file in `brand/` and delete the old one |
+| `logo` | `logo.svg` or `logo.png`. Put the file in the brand's folder and delete the old one |
 | `logoHasName` | `true` when the logo itself shows the company name, so the site does not write it again. Leave it out otherwise |
+| `logoUrl` | Usually left out. With several brands, signatures show a logo that loads from this site. If a brand must not be seen together with the others, write the `https://` address of its logo on its own website |
 | `colors.primary` | The main colour: buttons and big areas |
 | `colors.accent` | A strong second colour: stamps and offers |
 | `colors.soft` | A light, calm background |
@@ -53,7 +65,7 @@ ones and ask if they are OK.
 **Check the licence first.** The files go into the project, so the licence must allow use on a website and in images. If
 the project is public on GitHub, it must also allow sharing the files. Fonts from Google Fonts are open. Adobe Fonts
 does not give out files, so it does not work here. For a bought font, ask the person to check. If you are not sure,
-suggest a similar open font.
+suggest a similar open font. Brands may share a font. Then each has its own copy of the same files.
 
 - Use TTF, OTF or WOFF files. WOFF2 does not work in the images.
 - Use one file per weight: 400 (normal), 600 (semibold) and 700 (bold). One file with all weights, a "variable font",
@@ -68,7 +80,7 @@ https://cdn.jsdelivr.net/npm/@fontsource/figtree/files/figtree-latin-ext-400-nor
 https://cdn.jsdelivr.net/npm/@fontsource/figtree/LICENSE
 ```
 
-Put the files and the licence in `brand/fonts/`, and list the files in `fontFiles`. Then delete the old font files and
+Put the files and the licence in the brand's `fonts/` folder, and list the files in `fontFiles`. Then delete the old font files and
 their licence, and correct the font's name and licence link at the end of `README.md`.
 
 ## 4. Check it

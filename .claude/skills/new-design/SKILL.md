@@ -15,8 +15,9 @@ Work out these things from the description. Ask only when you cannot make a good
 - What is always the same, and what do staff fill in? Use as few fields as possible.
 - How long can each text be?
 - Which sizes? All four, unless the person says otherwise.
+- With several brands: is it for all of them, or for one? For one, add `brands: ['its-folder-name']` to the design.
 
-Read `brand/brand.json` for the colours and `lib/design.tsx` for the parts you can use. Then open the design in
+Read `brands/<name>/brand.json` for the colours and `lib/design.tsx` for the parts you can use. Then open the design in
 `designs/posts/` that is closest to the wish, and start from that.
 
 ## 2. Make the folder
@@ -94,7 +95,7 @@ If text does not fit, make its box bigger, or lower `min` or `maxLength`. Do not
 
 ## 5. Look at it
 
-The tests cannot see an ugly picture. Run `pnpm dev`, sign in, and open `/social-post`. If the site was already
+The tests cannot see an ugly picture. Run `pnpm dev`, sign in, and open Social posts. If the site was already
 running, run `pnpm lists` to make the design show up.
 
 For **every size**, look at the preview and at a downloaded PNG, with:
@@ -103,6 +104,7 @@ For **every size**, look at the preview and at a downloaded PNG, with:
 2. text that fills every field to its limit
 3. empty fields that staff may leave out
 4. a photo that is moved and zoomed, if there is a photo
+5. every brand that may use the design
 
 If you have a browser tool, take screenshots and open them. Check that nothing is cut off, overlaps or touches the
 edge, that the main message is the biggest thing, and that the story has its free space at the top and bottom.

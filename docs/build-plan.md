@@ -98,7 +98,7 @@ still keep Neon as the database. To keep that true:
 AGENTS.md            Instructions for any AI code builder
 CLAUDE.md            Points Claude Code to AGENTS.md
 .claude/skills/      get-started, new-design, new-tool, refresh-brand
-brand/               brand.json, logo files, fonts, voice
+brands/              One folder per brand: brand.json, logo, fonts, voice
 designs/posts/       One folder per post design
 designs/signatures/  One folder per signature design
 scenes/              One file per product photo scene (suggested, see below)
@@ -113,10 +113,15 @@ lib/                 Sign-in, database, email, AI, image export
 - Every text field has a maximum length.
 - Post sizes: Square 1080 x 1080, Portrait 1080 x 1350, Story 1080 x 1920, Wide 1200 x 630.
 
+**Several brands** (added 24 December 2026): one site can hold more than one brand, for one team that works on all of
+them. The brand is the first part of the address, and a switch at the top changes it. Everyone can use every brand.
+Brands with separate staff get separate sites for now. `brandsFor` in `lib/session.ts` is the one place to change that.
+
 **The database** stores only what it must:
 
 - People, sessions and sign-in links
 - Profile: name, job title, phone
+- For each brand: the job title, phone and email in that signature
 - Settings: which tools are on, allowed email domain, monthly AI limit
 - AI use: who, which tool, when, and whether it worked. No prompts and no pictures
 

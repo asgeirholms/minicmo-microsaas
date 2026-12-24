@@ -22,6 +22,8 @@ photos in the company's own look.
 1. **Do you use MINICMO?** If yes, you can read the brand from there. If it is not connected, help them connect it, or
    go on without it.
 2. **What is the brand?** Follow `.claude/skills/refresh-brand/SKILL.md`, steps 1 to 3. Checking comes later.
+   If they have more than one, ask if the same people work on all of them. If yes, add each brand to this site. If not,
+   make one site for each.
 3. **Which tools do you want?** All four are ready: Social post, Email signature, Post text and Product photos. The last
    two need a Google Gemini key, which the company pays for. Remember which ones to turn off.
 4. **Who is the admin?** One email address. That person invites the others.
