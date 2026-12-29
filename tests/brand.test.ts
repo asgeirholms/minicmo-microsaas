@@ -1,4 +1,4 @@
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -48,6 +48,15 @@ describe('mistakes in the brand folder get a clear answer', () => {
     expect(errors()).toContain('logoUrl: Write a full address')
     change({ logoUrl: 'https://bakery.example/logo.svg?v=2' })
     expect(errors()).toContain('logoUrl: Use a PNG or JPG')
+  })
+  it('a photo for the sign-in page that is not in the public folder', () => {
+    change({ signInPhoto: '../brands/test/secret.jpg' })
+    expect(errors()).toContain('signInPhoto: Put the photo in the public folder')
+    change({ signInPhoto: 'sign-in.jpg' })
+    expect(errors()).toContain('signInPhoto: public/sign-in.jpg is missing')
+    mkdirSync(path.join(root, 'public'))
+    writeFileSync(path.join(root, 'public/sign-in.jpg'), '')
+    expect(errors()).toBe('')
   })
   it('unknown keys', () => {
     change({ shareToken: 'abc' })

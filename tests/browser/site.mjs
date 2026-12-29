@@ -124,6 +124,7 @@ async function test({ name, url, port, mail }, browser) {
     const annaPage = await open()
     await annaPage.goto(`${site}/sign-in`)
     await annaPage.screenshot({ path: `output/browser/${name}-sign-in.png` })
+    assert.doesNotMatch(await annaPage.content(), /\/sample\//)
     await ask(annaPage, 'stranger@other.example')
     assert.equal(await newEmail('stranger@other.example', 1), null)
     step('a stranger gets the same answer and no email')
@@ -169,10 +170,18 @@ async function test({ name, url, port, mail }, browser) {
     // Staff use every tool.
     await erikPage.goto(`${site}/${brandId}/social-post`)
     await erikPage.getByRole('button', { name: 'Download PNG' }).click()
-    await erikPage.getByText('Choose a photo in').waitFor()
+    await erikPage.getByText('Not ready yet: "Photo", "Headline", "Smaller text".').waitFor()
     await erikPage.locator('input[type=file]').setInputFiles('public/sample/photo.jpg')
     await erikPage.getByText('Move the photo').waitFor()
     await erikPage.getByRole('textbox', { name: 'Headline' }).fill('Þorláksmessukaffi á föstudaginn')
+    await erikPage.getByRole('button', { name: 'Download PNG' }).click()
+    await erikPage.getByText('Not ready yet: "Smaller text".').waitFor()
+    assert.equal(await erikPage.evaluate(() => document.activeElement.id), 'field-small')
+    const small = erikPage.getByRole('textbox', { name: 'Smaller text' })
+    const example = await small.inputValue()
+    await small.fill('') // an empty text is fine, and so is the same text when somebody types it
+    await erikPage.getByText('Not ready yet').waitFor({ state: 'detached' })
+    await small.fill(example)
     for (const [size, width, height] of [['Square', 1080, 1080], ['Portrait', 1080, 1350], ['Story', 1080, 1920], ['Wide', 1200, 630]]) {
       await erikPage.getByRole('button', { name: size, exact: true }).click()
       const waiting = erikPage.waitForEvent('download')
@@ -185,7 +194,18 @@ async function test({ name, url, port, mail }, browser) {
       assert.deepEqual([meta.format, meta.width, meta.height], ['png', width, height])
     }
     await erikPage.screenshot({ path: `output/browser/${name}-social-post.png`, fullPage: true })
-    step('a post downloads in all four sizes')
+    await erikPage.getByRole('button', { name: 'Weekly offer' }).click()
+    await erikPage.getByRole('textbox', { name: 'Product' }).fill('Soap')
+    let asked = 0
+    erikPage.on('request', (request) => (asked += request.url().endsWith('/api/posts') ? 1 : 0))
+    await erikPage.getByRole('button', { name: 'Download PNG' }).click()
+    await erikPage.getByText('Not ready yet: "Price", "Valid until".').waitFor()
+    assert.equal(asked, 0)
+    await erikPage.screenshot({ path: `output/browser/${name}-not-ready.png`, fullPage: true })
+    await erikPage.setViewportSize({ width: 390, height: 844 })
+    await erikPage.screenshot({ path: `output/browser/${name}-not-ready-phone.png`, fullPage: true })
+    await erikPage.setViewportSize({ width: 1280, height: 900 })
+    step('a post downloads in all four sizes, but never with an example in it')
 
     await erikPage.goto(`${site}/${brandId}/signature`)
     await erikPage.getByLabel('Name', { exact: true }).fill('Erik <b>Lund</b>')

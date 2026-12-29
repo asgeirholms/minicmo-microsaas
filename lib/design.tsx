@@ -17,6 +17,8 @@ export type Brand = {
   source: string
   /** Where emails load the logo from, when that is not this site. */
   logoUrl?: string
+  /** Its own photo on the sign-in page, in the public folder. */
+  signInPhoto?: string
   letters: Letters
 }
 

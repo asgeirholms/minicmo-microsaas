@@ -50,6 +50,7 @@ Keep the keys that are there. Unknown keys are refused, so nothing private gets 
 | `logo` | `logo.svg` or `logo.png`. Put the file in the brand's folder and delete the old one |
 | `logoHasName` | `true` when the logo itself shows the company name, so the site does not write it again. Leave it out otherwise |
 | `logoUrl` | Usually left out. With several brands, signatures show a logo that loads from this site. If a brand must not be seen together with the others, write the `https://` address of its logo on its own website. It must be a PNG or JPG, because email programs do not show SVG |
+| `signInPhoto` | Usually left out: the sign-in page then shows the main colour. For a photo of the company's own, put it in `public/`, such as `public/sign-in.jpg`, and write `sign-in.jpg`. Everyone can see it, also without signing in. Keep it under 500 KB. With several brands it is not used |
 | `colors.primary` | The main colour: buttons and big areas |
 | `colors.accent` | A strong second colour: stamps and offers |
 | `colors.soft` | A light, calm background |

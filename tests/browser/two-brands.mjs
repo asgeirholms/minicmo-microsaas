@@ -148,6 +148,7 @@ try {
   await page.locator('input[type=file]').setInputFiles('public/sample/photo.jpg')
   await page.getByText('Move the photo').waitFor()
   await page.getByRole('textbox', { name: 'Headline' }).fill('Written once for two brands')
+  await page.getByRole('textbox', { name: 'Smaller text' }).fill('Saturday from 13:00 to 15:00')
   await page.getByRole('button', { name: 'Portrait', exact: true }).click()
   const pictures = {}
   const download = async (id) => {

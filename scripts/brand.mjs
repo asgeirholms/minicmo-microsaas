@@ -105,6 +105,9 @@ export function makeBrand(root, id) {
     warnings.push(...found.warnings)
   }
 
+  const open = path.join(root, 'public')
+  if (brand.signInPhoto && !(existsSync(open) && readdirSync(open).includes(brand.signInPhoto))) errors.push(`signInPhoto: public/${brand.signInPhoto} is missing. Check the name, also small and capital letters.`)
+
   const fonts = new Map()
   for (const file of new Set(Object.values(brand.fontFiles).flat())) {
     const bytes = read('fontFiles', file)

@@ -13,7 +13,12 @@ export function SignInFrame({ brand, children }: { brand: Brand | null; children
           {children}
         </div>
       </section>
-      <div className={`min-h-80 min-w-0 flex-[1_1_420px] bg-soft ${brand ? 'bg-[url(/sample/photo.jpg)] bg-cover bg-center' : 'max-lg:hidden'}`} />
+      {/* Only the company's own photo, never the sample: everyone can see this page. */}
+      {brand?.signInPhoto ? (
+        <div className="min-h-80 min-w-0 flex-[1_1_420px] bg-soft bg-cover bg-center" style={{ backgroundImage: `url(/${brand.signInPhoto})` }} />
+      ) : (
+        <div className={`min-w-0 flex-[1_1_420px] max-lg:hidden ${brand ? 'bg-primary' : 'bg-soft'}`} />
+      )}
     </main>
   )
 }

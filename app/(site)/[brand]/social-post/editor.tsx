@@ -1,5 +1,5 @@
 'use client'
-import { useId, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useDraft } from '@/components/drafts'
 import { WaitButton } from '@/components/wait-button'
 import { postDesigns } from '@/designs/posts'
@@ -24,6 +24,7 @@ const uses: Record<SizeId, string> = {
   story: 'for stories, Reels and TikTok',
   wide: 'for link images on Facebook and LinkedIn',
 }
+const inputId = (field: Field) => `field-${field.id}`
 const photoFields = (design: PostDesign) => design.fields.filter((field) => field.type === 'photo')
 // All photos of one post travel in one request, so they share the room.
 const maxPhotoBytes = 3_000_000 / Math.max(1, ...postDesigns.map((design) => photoFields(design).length))
@@ -31,11 +32,12 @@ const maxPhotoBytes = 3_000_000 / Math.max(1, ...postDesigns.map((design) => pho
 export function Editor({ brand }: { brand: Brand }) {
   const [designId, setDesignId] = useDraft('social-post/design', postDesigns[0].id)
   const [wantedSize, setWantedSize] = useDraft<SizeId>('social-post/size', 'square')
-  const [filledIn, setFilledIn] = useDraft('social-post/values', samples)
+  const [filledIn, setFilledIn] = useDraft<Record<string, Record<string, string>>>('social-post/values', {}) // only what the person changed
   const [photos, setPhotos] = useDraft<Record<string, Photo>>('social-post/photos', {})
   const [spots, setSpots] = useDraft<Record<string, Spot>>('social-post/spots', {})
   const [waiting, setWaiting] = useState(false)
   const [message, setMessage] = useState<Message | null>(null)
+  const [asked, setAsked] = useState('') // the design that was not ready when the person pressed Download
 
   const designs = forBrand(postDesigns, brand.id)
   const design = designs.find(({ id }) => id === designId) ?? designs[0]
@@ -43,7 +45,7 @@ export function Editor({ brand }: { brand: Brand }) {
   const spotKey = (field: string) => `${design.id}/${size}/${field}`
   const spotOf = (field: string) => spots[spotKey(field)] ?? middle
 
-  const values = { ...filledIn[design.id] }
+  const values = { ...samples[design.id], ...filledIn[design.id] }
   const places: Record<string, PhotoPlace> = {}
   for (const field of design.fields) {
     if (field.type === 'text') values[field.id] = checkLetters(values[field.id], brand).text
@@ -53,6 +55,10 @@ export function Editor({ brand }: { brand: Brand }) {
     places[field.id] = { naturalWidth: photo.naturalWidth, naturalHeight: photo.naturalHeight, ...spotOf(field.id) }
   }
   const placed = photoFields(design).filter((field) => places[field.id])
+  // Made-up texts and photos must never end up in a real post. A text is the person's own once they type in it, also when they empty it.
+  const isExample = ({ id, type }: Field) => (type === 'photo' ? !photos[id] : type === 'text' && filledIn[design.id]?.[id] === undefined)
+  const examples = design.fields.filter(isExample)
+  const notReady = asked === design.id && examples.length > 0
 
   const fill = (field: string, value: string) => setFilledIn((now) => ({ ...now, [design.id]: { ...now[design.id], [field]: value } }))
   const move = (field: string, change: Partial<Spot>) => setSpots((now) => ({ ...now, [spotKey(field)]: { ...(now[spotKey(field)] ?? middle), ...change } }))
@@ -64,10 +70,12 @@ export function Editor({ brand }: { brand: Brand }) {
   }
 
   async function download() {
-    const without = photoFields(design).find((field) => !photos[field.id])
-    if (without) return setMessage({ ok: false, text: `Choose a photo in "${without.label}" first. The one you see is only an example.` })
-    setWaiting(true)
     setMessage(null)
+    if (examples.length) {
+      setAsked(design.id)
+      return document.getElementById(inputId(examples[0]))?.focus()
+    }
+    setWaiting(true)
     try {
       setMessage(await makePicture({ brand: brand.id, design: design.id, size, values, places }, fileName(brand.name, design.id, size)))
     } catch {
@@ -92,9 +100,9 @@ export function Editor({ brand }: { brand: Brand }) {
         </Choices>
         {design.fields.map((field) => {
           const key = `${design.id}/${field.id}`
-          if (field.type === 'photo') return <PhotoInput key={key} label={field.label} photo={photos[field.id]} onPhoto={(photo) => setPhoto(field.id, photo)} />
-          const value = filledIn[design.id][field.id]
-          if (field.type === 'text') return <TextInput key={key} brand={brand} field={field} value={value} sample={samples[design.id][field.id]} onText={(text) => fill(field.id, text)} />
+          if (field.type === 'photo') return <PhotoInput key={key} field={field} wrong={notReady && isExample(field)} photo={photos[field.id]} onPhoto={(photo) => setPhoto(field.id, photo)} />
+          const value = filledIn[design.id]?.[field.id] ?? samples[design.id][field.id]
+          if (field.type === 'text') return <TextInput key={key} brand={brand} field={field} value={value} example={isExample(field)} wrong={notReady && isExample(field)} onText={(text) => fill(field.id, text)} />
           return (
             <Choices key={key} label={field.label}>
               {field.options.map((option) => <Choice key={option} on={option === value} pick={() => fill(field.id, option)}>{option}</Choice>)}
@@ -124,6 +132,7 @@ export function Editor({ brand }: { brand: Brand }) {
       <div className="flex min-w-0 flex-col items-start gap-3">
         <WaitButton type="button" className="btn max-sm:w-full" waiting={waiting} onClick={download}>Download PNG</WaitButton>
         <p role="status" className="text-muted empty:hidden">{waiting ? 'Making your picture' : message?.ok && message.text}</p>
+        {notReady && <p role="alert" className="font-semibold text-danger">Not ready yet: {examples.map(({ label }) => `"${label}"`).join(', ')}. What you see there is only an example.</p>}
         {message && !message.ok && (
           <p role="alert" className="font-semibold text-danger">
             {message.text} {message.signIn && <SignInLink />}
@@ -173,8 +182,10 @@ function Slider({ label, onValue, ...range }: { label: string; min: number; max:
   )
 }
 
-function TextInput({ brand, field, value, sample, onText }: { brand: Brand; field: Extract<Field, { type: 'text' }>; value: string; sample: string; onText: (text: string) => void }) {
-  const id = useId()
+type TextInputProps = { brand: Brand; field: Extract<Field, { type: 'text' }>; value: string; example: boolean; wrong: boolean; onText: (text: string) => void }
+
+function TextInput({ brand, field, value, example, wrong, onText }: TextInputProps) {
+  const id = inputId(field)
   const { missing } = checkLetters(value, brand)
   const Input = field.maxLength > 80 ? 'textarea' : 'input'
   return (
@@ -186,10 +197,12 @@ function TextInput({ brand, field, value, sample, onText }: { brand: Brand; fiel
         rows={Input === 'textarea' ? 4 : undefined}
         maxLength={field.maxLength}
         value={value}
-        aria-describedby={`${id}-count`}
-        onFocus={(event) => value === sample && event.target.select()}
+        aria-invalid={wrong || undefined}
+        aria-describedby={`${id}-example ${id}-count`}
+        onFocus={(event) => example && event.target.select()}
         onChange={(event) => onText(event.target.value)}
       />
+      {example && <p id={`${id}-example`} className={`text-[0.9375rem] ${wrong ? 'font-semibold text-danger' : 'text-muted'}`}>This is only an example. Write your own text, or leave it empty.</p>}
       <p id={`${id}-count`} className="text-sm text-muted">{value.length} of {field.maxLength} letters</p>
       <p role="status" className="text-[0.9375rem] font-semibold text-danger empty:hidden">
         {missing.length > 0 && `The company font does not have ${missing.join(' ')} so the picture leaves ${missing.length > 1 ? 'them' : 'it'} out.`}
@@ -198,9 +211,11 @@ function TextInput({ brand, field, value, sample, onText }: { brand: Brand; fiel
   )
 }
 
-function PhotoInput({ label, photo, onPhoto }: { label: string; photo?: Photo; onPhoto: (photo: Photo) => void }) {
+function PhotoInput({ field, photo, wrong, onPhoto }: { field: Field; photo?: Photo; wrong: boolean; onPhoto: (photo: Photo) => void }) {
   const [opening, setOpening] = useState(false)
   const [error, setError] = useState('')
+  const id = inputId(field)
+  const { label } = field
 
   async function open(file: File) {
     setOpening(true)
@@ -222,8 +237,11 @@ function PhotoInput({ label, photo, onPhoto }: { label: string; photo?: Photo; o
       <label className="btn-quiet relative cursor-pointer has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-strong">
         {photo ? 'Change photo' : 'Choose a photo'}
         <input
+          id={id}
           type="file"
           accept="image/*"
+          aria-invalid={wrong || undefined}
+          aria-describedby={`${id}-example`}
           aria-label={`${photo ? 'Change photo' : 'Choose a photo'}: ${label}`}
           className="sr-only"
           disabled={opening}
@@ -234,7 +252,7 @@ function PhotoInput({ label, photo, onPhoto }: { label: string; photo?: Photo; o
           }}
         />
       </label>
-      <p role="status" className="max-w-full text-[0.9375rem] break-words text-muted">{opening ? 'Opening your photo' : photo ? photo.fileName : 'The photo you see is an example.'}</p>
+      <p id={`${id}-example`} role="status" className={`max-w-full text-[0.9375rem] break-words ${wrong ? 'font-semibold text-danger' : 'text-muted'}`}>{opening ? 'Opening your photo' : photo ? photo.fileName : 'The photo you see is only an example. Choose your own.'}</p>
       {error && <p role="alert" className="font-semibold text-danger">{error}</p>}
     </div>
   )

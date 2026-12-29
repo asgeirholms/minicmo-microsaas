@@ -22,11 +22,11 @@ export const brandNames = (ids: string[]) => ids.map((id) => ({ id, name: brandF
 export async function getBrand(id: string): Promise<Brand | null> {
   const file = files.get(id)
   if (!file) return null
-  const { name, website, font, logo, logoHasName, logoUrl, colors, colorNames, voice, source } = file
+  const { name, website, font, logo, logoHasName, logoUrl, signInPhoto, colors, colorNames, voice, source } = file
   const folder = path.join(root, 'brands', id)
   const [picture, letters] = await Promise.all([readFile(path.join(folder, logo)), readFile(path.join(folder, 'font-metrics.json'), 'utf8')])
   const type = logo === 'logo.svg' ? 'image/svg+xml' : 'image/png'
-  return { id, name, website, font, colors, colorNames, voice, source, logoHasName, logoUrl, logo: `data:${type};base64,${picture.toString('base64')}`, letters: JSON.parse(letters) }
+  return { id, name, website, font, colors, colorNames, voice, source, logoHasName, logoUrl, signInPhoto, logo: `data:${type};base64,${picture.toString('base64')}`, letters: JSON.parse(letters) }
 }
 
 /** The brand for pages without one, such as sign-in. With more brands the site shows none of them there. */

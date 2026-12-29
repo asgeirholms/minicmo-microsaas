@@ -67,6 +67,10 @@ Field types:
 - `photo` is shown with `<Photo id="the field id" ...>`. Always pass `values` and `places`, or staff cannot move it.
 - `choice` needs `options`. The value is the text of the option.
 
+The form starts with example texts and an example photo. Staff cannot download the picture until they have changed or
+emptied every text and chosen their own photo, so nothing made up gets published. Words that are always the same belong in
+`Look`, not in a field.
+
 A field may be empty. The look must still work then. Hide a badge that has no text in it.
 
 ## 3. Rules for the look
