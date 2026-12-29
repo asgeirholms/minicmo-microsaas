@@ -45,18 +45,23 @@ photos in the company's own look.
      `.env.local` yourself:
      - Postgres, for Neon: `postgres://postgres:local@127.0.0.1:5544/toolbox`
      - MySQL, for Hostinger's database: `mysql://root:local@127.0.0.1:5545/toolbox`
+
+     If it says that another project uses the ports, there is already a toolbox on this computer. Set `LOCAL_PORTS` in
+     `.env.local` to the number it suggests, use the same number in `DATABASE_URL`, and run it again. Never start or stop
+     the other toolbox's databases.
    - **Without Docker:** make a free project at https://neon.com. Press **Connect** and copy the address. The person
      pastes it after `DATABASE_URL=` in `.env.local` and saves. Use another project or branch for the live site.
-5. Write the admin's email after `FIRST_ADMIN_EMAIL=`. Leave `SITE_URL` as it is, and leave the email settings empty.
+5. Write the admin's email after `FIRST_ADMIN_EMAIL=`. Leave the email settings empty. Leave `SITE_URL` as it
+   is, unless another toolbox uses port 3000. Then choose another port, such as `SITE_URL=http://localhost:3100`.
 6. Make the secret for sign-in. This writes it to the file without showing it, and leaves an old one alone:
 
    ```bash
    node -e "const fs=require('fs'),f=process.argv[1],s=fs.readFileSync(f,'utf8'),r=/^BETTER_AUTH_SECRET=[ \t]*(?=\r?$)/m;if(r.test(s)){fs.writeFileSync(f,s.replace(r,'BETTER_AUTH_SECRET='+require('crypto').randomBytes(32).toString('base64')));console.log('Secret made')}else console.log('Nothing changed')" .env.local
    ```
 
-7. Run `pnpm db:migrate` to make the tables, and then `pnpm dev`.
-8. Ask the person to open http://localhost:3000, type the admin's email and ask for a link. The email shows at
-   http://localhost:3000/dev-inbox. Open the link there and press **Sign in**.
+7. Run `pnpm db:migrate` to make the tables, and then `pnpm dev`. With another port: `pnpm dev -p 3100`.
+8. Ask the person to open the address in `SITE_URL`, type the admin's email and ask for a link. The email shows at
+   the same address, with `/dev-inbox` at the end. Open the link there and press **Sign in**.
 9. Do step 4 of the refresh-brand skill, so the brand looks right everywhere.
 10. Turn off the tools they do not want, in **Settings** on the site.
 
@@ -98,8 +103,9 @@ Fill in what is not secret yourself: `SITE_URL`, `FIRST_ADMIN_EMAIL` and `EMAIL_
    ```
 
    Only `COMPANY_EMAIL_DOMAIN` and `GEMINI_API_KEY` may be empty. `DATABASE_URL` may wait if you use Hostinger's MySQL.
-7. **Test and save.** Run `pnpm typecheck` and `pnpm build`. Check that `git status` shows no `.env` file. Ask, and then
-   commit and push to a **private** GitHub repository.
+7. **Test and save.** Run `pnpm typecheck` and `pnpm build`. For Hostinger, also run `pnpm exec next build --webpack`,
+   because the site is built that way there. Check that `git status` shows no `.env` file. Ask, and then commit and push
+   to a **private** GitHub repository.
 
 **Making the tables in the live database** is the same command every time. It uses the address in `.env.live`:
 
@@ -107,8 +113,11 @@ Fill in what is not secret yourself: `SITE_URL`, `FIRST_ADMIN_EMAIL` and `EMAIL_
 node --env-file=.env.live scripts/migrate.mjs
 ```
 
-Ask before you run it. Run it before the first visit, and again before you publish an update that adds a folder in
-`drizzle/`.
+Ask before you run it. Run it before the first visit, and again before you publish an update that adds a file in
+`drizzle/`. Hostinger does this by itself with the build command `build:live`.
+
+**After the first launch, every push to the `main` branch publishes the site.** Run the checks first, and ask before you
+push.
 
 ## Part 4: Go online
 
@@ -126,11 +135,13 @@ Ask before you run it. Run it before the first visit, and again before you publi
 
 ### Hostinger with Neon
 
-1. Make the tables with the command above.
+1. Put the address from Neon in `.env.live`. The build makes the tables.
 2. In Hostinger, open **Websites**, click **Add website**, and choose the option for a **web app** (Node.js).
 3. Pick the domain from `SITE_URL`.
 4. Choose **Import your Git repository**, connect GitHub and pick the repository.
-5. In the build settings, check: framework Next.js, Node version **24.x**, package manager **pnpm**, build command `build`.
+5. In the build settings, check: framework Next.js, Node version **24.x**, package manager **pnpm**, build
+   command `build:live`, output `.next`. The normal `build` fails there, because Hostinger's servers cannot run Turbopack.
+   `build:live` updates the tables and then builds in a way that works.
 6. Under **Environment variables**, the person pastes the contents of `.env.live` or drops the file there.
 7. Press **Deploy**. If it fails, read the build logs.
 8. To change a setting later, use **Environment variables** in the app's dashboard, then restart the app.
@@ -140,22 +151,15 @@ Ask before you run it. Run it before the first visit, and again before you publi
 The app and the database are on the same server, so the app uses `127.0.0.1`. Do not use `localhost`: it can fail with
 "Access denied".
 
-1. Follow steps 2 to 7 above, without `DATABASE_URL`. The site shows an error until the next steps are done.
+1. Follow steps 2 to 7 above, without `DATABASE_URL`. This first build stops with "DATABASE_URL is missing". That is
+   expected, because the database does not exist yet.
 2. In Hostinger, open **Websites**, **Manage site**, **Databases**. On the **Hostinger MySQL** card, click **Create**. Choose
    your own password: long, with only letters and numbers, because other signs can break the address. Save it in a
    password manager and click **Add to app**. Hostinger then sets `DATABASE_URL` for the app.
-3. The person writes the same address in `.env.live`:
-   `DATABASE_URL=mysql://USER:PASSWORD@127.0.0.1:3306/NAME`. The user and the name start with something like `u123456789_`.
-4. Make the tables. This computer cannot reach that database directly, so open a safe tunnel. It needs a plan with SSH.
-   1. Turn on SSH on Hostinger's **SSH Access** page. It shows the user, the IP address and the port.
-   2. The person runs this in their own terminal, types the SSH password there, and leaves it open:
-      `ssh -N -p 65002 -L 3306:127.0.0.1:3306 USER@IP_ADDRESS`
-   3. Run the command for the live tables. If port 3306 is in use on this computer, write `-L 3307:127.0.0.1:3306`, and use
-      3307 in `.env.live` while you do this. The app's own setting stays 3306.
-   4. Close the tunnel with Ctrl+C.
+3. Deploy again. The build makes the tables, and then the site starts.
 
-   If the plan has no SSH, or the tunnel is refused, use Neon. Do not open the database to every address.
-5. Deploy again, so the app starts with the database.
+The tables are also updated by themselves each time the site is published, so nobody needs to reach the database from
+another computer. Do not open it to every address.
 
 ### Another host
 

@@ -8,14 +8,15 @@ import { chromium } from 'playwright'
 import sharp from 'sharp'
 import { fileName } from '../../app/(site)/[brand]/social-post/file-name.ts'
 import { mysqlOptions } from '../../lib/db/mysql-options.mjs'
+import { localDatabase } from '../../scripts/local-ports.mjs'
 
 // The tests must also pass after you change the brands. With more than one, this tests the first.
 const brandId = readdirSync('brands', { withFileTypes: true }).filter((f) => f.isDirectory()).map((f) => f.name).sort()[0]
 const brand = JSON.parse(readFileSync(`brands/${brandId}/brand.json`, 'utf8'))
 const NAME = 'toolbox_browser'
 const databases = [
-  { name: 'postgres', url: `postgres://postgres:local@127.0.0.1:5544/${NAME}`, port: 3211, mail: 3221 },
-  { name: 'mysql', url: `mysql://root:local@127.0.0.1:5545/${NAME}`, port: 3212, mail: 3222 },
+  { name: 'postgres', url: localDatabase.postgres(NAME), port: 3211, mail: 3221 },
+  { name: 'mysql', url: localDatabase.mysql(NAME), port: 3212, mail: 3222 },
 ]
 mkdirSync('output/browser', { recursive: true })
 

@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node scripts/lists.mjs && next dev -H localhost",
     "build": "node scripts/lists.mjs && next build",
+    "build:live": "node scripts/migrate.mjs && node scripts/lists.mjs && next build --webpack",
     "start": "next start",
     "typecheck": "node scripts/lists.mjs && tsc --noEmit",
     "test": "node scripts/lists.mjs && vitest run",
@@ -16,7 +17,7 @@
     "test:brands": "node tests/browser/two-brands.mjs",
     "test:images": "node scripts/image-test.mjs",
     "db:migrate": "node scripts/migrate.mjs",
-    "db:start": "docker compose up -d --wait",
+    "db:start": "node scripts/db-start.mjs",
     "db:generate": "drizzle-kit generate --config drizzle.pg.config.ts && drizzle-kit generate --config drizzle.mysql.config.ts",
     "lists": "node scripts/lists.mjs"
   },

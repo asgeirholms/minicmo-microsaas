@@ -41,6 +41,15 @@ BETTER_AUTH_SECRET=      # the result of: openssl rand -base64 32
 FIRST_ADMIN_EMAIL=       # your email
 ```
 
+**More than one toolbox on this computer?** Each needs its own databases and address. `pnpm db:start` says so when the
+ports are taken. Then set these in `.env.local`, and start the site with `pnpm dev -p 3100`:
+
+```
+LOCAL_PORTS=555
+DATABASE_URL=postgres://postgres:local@127.0.0.1:5554/toolbox
+SITE_URL=http://localhost:3100
+```
+
 Ask for a sign-in link, then open http://localhost:3000/dev-inbox. Emails stay there until you add an email key.
 
 ## Make it yours
@@ -65,6 +74,9 @@ Say these to your AI code builder:
 
 The address in `DATABASE_URL` decides which database is used. The site runs with the normal `pnpm build` and
 `pnpm start`. Run `pnpm db:migrate` against the live database before the first visit and after each update.
+
+On Hostinger, use the build command `build:live` instead. It updates the tables and then builds with webpack, because
+Hostinger's servers cannot run Turbopack, the normal way Next.js builds.
 
 Vercel's free plan is for non-commercial use only, so a company needs a paid one.
 

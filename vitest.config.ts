@@ -1,14 +1,15 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vitest/config'
+import { localDatabase } from './scripts/local-ports.mjs'
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url))
 const alias = { '@': here('.'), 'server-only': here('./tests/empty.ts') }
 
 // The same database tests run on every database. They use their own "toolbox_test" database, never yours.
 const databases = {
-  postgres: 'postgres://postgres:local@127.0.0.1:5544/toolbox_test',
-  mysql: 'mysql://root:local@127.0.0.1:5545/toolbox_test',
-  mariadb: 'mysql://root:local@127.0.0.1:5546/toolbox_test',
+  postgres: localDatabase.postgres('toolbox_test'),
+  mysql: localDatabase.mysql('toolbox_test'),
+  mariadb: localDatabase.mariadb('toolbox_test'),
 }
 
 export default defineConfig({

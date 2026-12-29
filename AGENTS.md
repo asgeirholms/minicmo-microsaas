@@ -35,7 +35,8 @@ different staff, make one site for each.
 3. Every AI call goes through `answerWithAi` in `lib/ai.ts`, after `readInput` has checked the input. It handles the key,
    the limits and the errors.
 4. The database code must work on Postgres and MySQL. Change both `lib/db/schema.pg.ts` and `lib/db/schema.mysql.ts`,
-   then run `pnpm db:generate`. Do not use `returning` or `onConflict`.
+   then run `pnpm db:generate`. Do not use `returning` or `onConflict`. Only add tables and columns: the version that
+   is online keeps running on the new tables until the next one is ready.
 5. Use nothing that works on only one host. The site must run with `pnpm build` and `pnpm start`.
 6. The server never opens a web address that a visitor sends.
 

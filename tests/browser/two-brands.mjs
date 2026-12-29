@@ -9,6 +9,7 @@ import path from 'node:path'
 import pg from 'pg'
 import { chromium } from 'playwright'
 import sharp from 'sharp'
+import { localDatabase } from '../../scripts/local-ports.mjs'
 
 const here = process.cwd()
 const out = path.join(here, 'output/two-brands')
@@ -60,12 +61,12 @@ try {
   run('node', 'node_modules/next/dist/bin/next', 'build')
   console.log('a site with two brands builds')
 
-  const c = new pg.Client({ connectionString: 'postgres://postgres:local@127.0.0.1:5544/postgres' })
+  const c = new pg.Client({ connectionString: localDatabase.postgres('postgres') })
   await c.connect()
   await c.query(`drop database if exists ${NAME} with (force)`)
   await c.query(`create database ${NAME}`)
   await c.end()
-  const env = { ...process.env, DATABASE_URL: `postgres://postgres:local@127.0.0.1:5544/${NAME}`, SITE_URL: site, BETTER_AUTH_SECRET: 'browser-test-browser-test-browser-test', FIRST_ADMIN_EMAIL: OWNER, COMPANY_EMAIL_DOMAIN: '', RESEND_API_KEY: 'test', RESEND_BASE_URL: `http://localhost:${mail}`, EMAIL_FROM: 'toolbox@both.example', GEMINI_API_KEY: 'browser-test-secret-key', GEMINI_BASE_URL: `http://localhost:${mail}`, IMAGE_TEST: '' }
+  const env = { ...process.env, DATABASE_URL: localDatabase.postgres(NAME), SITE_URL: site, BETTER_AUTH_SECRET: 'browser-test-browser-test-browser-test', FIRST_ADMIN_EMAIL: OWNER, COMPANY_EMAIL_DOMAIN: '', RESEND_API_KEY: 'test', RESEND_BASE_URL: `http://localhost:${mail}`, EMAIL_FROM: 'toolbox@both.example', GEMINI_API_KEY: 'browser-test-secret-key', GEMINI_BASE_URL: `http://localhost:${mail}`, IMAGE_TEST: '' }
   execFileSync('node', ['scripts/migrate.mjs'], { cwd: folder, env })
 
   // Pretends to be both the email service and Google Gemini. The AI answers with the brand it was asked to write for.
