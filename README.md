@@ -68,6 +68,9 @@ The address in `DATABASE_URL` decides which database is used. The site runs with
 
 Vercel's free plan is for non-commercial use only, so a company needs a paid one.
 
+Put the site on the company's own domain, as `toolbox.example.com`. Please do not use MINICMO in the address, see
+[NAME.md](NAME.md).
+
 ## What is stored
 
 - People: email, name, job title, phone and when they last signed in

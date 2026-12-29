@@ -71,9 +71,9 @@ Websites change their menus. If a name below is not there, check the company's o
 Copy `.env.example` to `.env.live`. Git ignores this file. The person fills it in during these steps and saves it.
 Fill in what is not secret yourself: `SITE_URL`, `FIRST_ADMIN_EMAIL` and `EMAIL_FROM`.
 
-1. **Address and secret.** Ask which address the site gets, such as `toolbox.example.com`. Write it as
-   `SITE_URL=https://toolbox.example.com`. Run the command from Part 2, step 6 again, with `.env.live` at the end. The live
-   site needs its own secret.
+1. **Address and secret.** Suggest `toolbox.` on the company's own domain, such as `toolbox.example.com`, and ask if that
+   is right. Do not put MINICMO in the address, see `NAME.md`. Write it as `SITE_URL=https://toolbox.example.com`.
+   Run the command from Part 2, step 6 again, with `.env.live` at the end. The live site needs its own secret.
 2. **Email, with Resend.** Sign-in links do not arrive without it. The company needs a domain it can change.
    1. Make an account at https://resend.com and add the company's domain under **Domains**.
    2. Copy the DNS records that Resend shows to where the domain is managed. Keep the records that are there. It often
